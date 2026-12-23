@@ -1,0 +1,2776 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>CalcettoManager</title>
+
+  <!-- Meta tag PWA per installazione iOS ("Aggiungi a schermata Home") -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CalcettoManager" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0e14" />
+
+  <!-- Web App Manifest inline via data URI (per singola pagina offline-ready) -->
+  <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22CalcettoManager%22%2C%22short_name%22%3A%22CalcettoMgr%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b0e14%22%2C%22theme_color%22%3A%22%230b0e14%22%2C%22orientation%22%3A%22portrait%22%7D" />
+
+  <!-- Icona Apple Touch generata inline via SVG data URI -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2310b981'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='system-ui,sans-serif' font-size='76' font-weight='900' fill='%2303150e'%3ECM%3C/text%3E%3C/svg%3E" />
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET - STILE ONEFOOTBALL / FANTACALCIO (DARK SLATE)
+       ===================================================================== */
+    :root {
+      --bg: #0b0e14;
+      --card: #141923;
+      --card-elev: #1b2230;
+      --border: #252f42;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --gold: #facc15;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --nav-h: 66px;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
+    }
+
+    /* =====================================================================
+       HEADER COMPATTO CON SAFE-AREA
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 14, 20, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      color: #03150e;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .offline-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .select-compact {
+      background: var(--card);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      outline: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #03150e;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-primary:active { transform: scale(0.96); }
+
+    .btn-secondary {
+      background: var(--card-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =====================================================================
+       LAYOUT GENERALE
+       ===================================================================== */
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .bold { font-weight: 800; }
+
+    .label-xs {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    /* =====================================================================
+       SCOREBOARD & LEGENDA
+       ===================================================================== */
+    .scoreboard {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-top: 10px;
+    }
+
+    .team-score {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .score-num {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--accent);
+      min-width: 20px;
+      text-align: center;
+    }
+    .score-num.away { color: var(--text); }
+
+    .mini-step {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-elev);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .pitch-legend {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* =====================================================================
+       CAMPO VERTICALE AMPIO A FASCE VERDI (MIN-HEIGHT: 700PX)
+       ===================================================================== */
+    .pitch {
+      position: relative;
+      width: 100%;
+      min-height: 700px;
+      aspect-ratio: 9 / 15;
+      max-height: 820px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 2px solid #22c55e;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          #2f9e53 0%,
+          #2f9e53 10%,
+          #268a46 10%,
+          #268a46 20%
+        );
+      box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.16), 0 12px 30px rgba(0, 0, 0, 0.42);
+      margin-bottom: 12px;
+      user-select: none;
+    }
+
+    .pitch::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 16px 16px;
+      pointer-events: none;
+    }
+
+    .pitch-line-outer {
+      position: absolute;
+      inset: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.82);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    .pitch-midline {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 50%;
+      border-top: 2px solid rgba(255, 255, 255, 0.82);
+      pointer-events: none;
+    }
+
+    .pitch-center-circle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 106px;
+      height: 106px;
+      transform: translate(-50%, -50%);
+      border: 2px solid rgba(255, 255, 255, 0.82);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .pitch-center-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .pitch-box-top {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 58%;
+      height: 15%;
+      border: 2px solid rgba(255, 255, 255, 0.82);
+      border-top: none;
+      pointer-events: none;
+    }
+
+    .pitch-box-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 58%;
+      height: 15%;
+      border: 2px solid rgba(255, 255, 255, 0.82);
+      border-bottom: none;
+      pointer-events: none;
+    }
+
+    .pitch-goal-top {
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22%;
+      height: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.94);
+      border-bottom: none;
+      pointer-events: none;
+    }
+
+    .pitch-goal-bottom {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22%;
+      height: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.94);
+      border-top: none;
+      pointer-events: none;
+    }
+
+    .pitch-players-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+
+    /* =====================================================================
+       GIOCATORI LIBERI SUL PRATO (ZERO CERCHI, ZERO BORDI, ZERO BOX SCURI)
+       ===================================================================== */
+    .player-spot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      z-index: 10;
+      width: 82px;
+      transition: transform 0.14s ease;
+    }
+
+    .player-spot:active {
+      transform: translate(-50%, -50%) scale(0.94);
+    }
+
+    .figure-stage {
+      position: relative;
+      width: 68px;
+      height: 70px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    .figure-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.45));
+      display: block;
+    }
+
+    .figure-jersey {
+      width: 58px;
+      height: 66px;
+      filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.45));
+      display: block;
+    }
+
+    .figure-empty-plus {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      margin-bottom: 10px;
+    }
+
+    .player-label {
+      margin-top: 3px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0 2px;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      max-width: 88px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.72);
+      line-height: 1.15;
+    }
+
+    .mini-rating {
+      position: absolute;
+      top: -4px;
+      right: -12px;
+      z-index: 8;
+      padding: 2px 5px;
+      border-radius: 7px;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1.1;
+      border: 1.5px solid rgba(11, 14, 20, 0.85);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+    .mini-rating.high { background: #10b981; color: #03150e; }
+    .mini-rating.azure { background: #38bdf8; color: #031524; }
+    .mini-rating.mid { background: #f59e0b; color: #1c1100; }
+    .mini-rating.low { background: #ef4444; color: #ffffff; }
+    .mini-rating.mvp { background: linear-gradient(135deg, #fde047, #f59e0b); color: #1c1100; }
+
+    .mini-top-left {
+      position: absolute;
+      top: -4px;
+      left: -10px;
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-items: center;
+    }
+
+    .badge-cap {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      background: var(--gold);
+      color: #0f172a;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(11, 14, 20, 0.85);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .badge-mvp-star {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1c1100;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(11, 14, 20, 0.85);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .events-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 3px;
+      margin-top: 3px;
+      min-height: 16px;
+    }
+
+    .ev-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 900;
+      line-height: 1.25;
+      border: 1px solid rgba(0, 0, 0, 0.5);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+    .ev-pill.goal { background: #16a34a; color: #ffffff; }
+    .ev-pill.assist { background: #0284c7; color: #ffffff; }
+
+    .ev-card {
+      display: inline-block;
+      width: 9px;
+      height: 13px;
+      border-radius: 2px;
+      border: 1px solid rgba(0, 0, 0, 0.75);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+    .ev-card.yellow { background: var(--gold); }
+    .ev-card.red { background: var(--red); }
+
+    /* =====================================================================
+       PANCHINA
+       ===================================================================== */
+    .bench-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .bench-card {
+      flex-shrink: 0;
+      min-width: 82px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .bench-card.subbed { border-color: rgba(16, 185, 129, 0.65); }
+
+    .bench-thumb {
+      width: 42px;
+      height: 46px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: transparent;
+    }
+    .bench-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    }
+
+    /* =====================================================================
+       SEGMENTED CONTROL, PILLS, GRIDS & LISTS
+       ===================================================================== */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #03150e;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 12px;
+      padding-bottom: 2px;
+    }
+    .pill {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill.active {
+      background: var(--accent);
+      color: #03150e;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    .roster-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 560px) {
+      .roster-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .roster-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .roster-thumb {
+      width: 50px;
+      height: 54px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      flex-shrink: 0;
+      background: transparent;
+    }
+    .roster-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+    }
+
+    .checkered-bg {
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, #334155 25%, transparent 25%),
+        linear-gradient(-45deg, #334155 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #334155 75%),
+        linear-gradient(-45deg, transparent 75%, #334155 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .role-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--card-elev);
+      color: var(--accent);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 520px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+    .kpi-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .res-tag {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .res-tag.win { background: rgba(16, 185, 129, 0.16); color: var(--accent); }
+    .res-tag.loss { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .res-tag.draw { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+
+    /* =====================================================================
+       CLASSIFICHE & PODIO
+       ===================================================================== */
+    .podium {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      align-items: end;
+      margin: 10px 0 14px;
+    }
+    .podium-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .podium-box {
+      width: 100%;
+      border-radius: 14px 14px 6px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .podium-box.r1 { height: 100px; border-color: rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.1); }
+    .podium-box.r2 { height: 80px; border-color: rgba(148, 163, 184, 0.45); background: rgba(148, 163, 184, 0.08); }
+    .podium-box.r3 { height: 66px; border-color: rgba(217, 119, 6, 0.45); background: rgba(217, 119, 6, 0.08); }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .lb-row:last-child { border-bottom: none; }
+
+    .progress-track {
+      height: 6px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-dark), var(--accent));
+      border-radius: 999px;
+    }
+
+    /* =====================================================================
+       BOTTOM TAB NAVIGATION (4 TAB, SAFE-AREA IOS)
+       ===================================================================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(11, 14, 20, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .bottom-nav-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      height: var(--nav-h);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+      font-weight: 800;
+    }
+    .nav-btn svg {
+      width: 21px;
+      height: 21px;
+      stroke-width: 2.1;
+    }
+
+    /* =====================================================================
+       MODALI BOTTOM-SHEET IOS
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 600px) {
+      .modal-sheet { border-radius: 20px; }
+    }
+
+    .rating-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .rating-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 8px 0;
+    }
+    .rating-input {
+      width: 96px !important;
+      text-align: center;
+      font-size: 28px !important;
+      font-weight: 900 !important;
+      padding: 6px !important;
+      color: var(--accent) !important;
+    }
+    .step-lg {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-elev);
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin-top: 4px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    .counter-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .toggle-pill {
+      width: 100%;
+      padding: 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .toggle-pill.active-mvp {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1c1100;
+      border-color: #fef08a;
+    }
+    .toggle-pill.active-cap {
+      background: var(--gold);
+      color: #0f172a;
+      border-color: #fef08a;
+    }
+
+    .card-opt.active-none { border-color: var(--accent); color: #fff; background: rgba(16, 185, 129, 0.14); }
+    .card-opt.active-yellow { border-color: var(--gold); color: var(--gold); background: rgba(250, 204, 21, 0.14); }
+    .card-opt.active-red { border-color: var(--red); color: #f87171; background: rgba(239, 68, 68, 0.14); }
+
+    .color-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .color-dot.selected { border-color: #fff; transform: scale(1.1); }
+
+    #toast {
+      position: fixed;
+      top: calc(64px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #0c261c;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #d1fae5;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .table-clean {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .table-clean th {
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-clean td {
+      padding: 8px 6px;
+      border-bottom: 1px solid rgba(37, 47, 66, 0.6);
+    }
+    .table-clean tr:last-child td { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">CM</div>
+        <div>
+          <div class="brand-title">CalcettoManager</div>
+          <div class="brand-sub"><span class="offline-dot" title="Pronto offline"></span><span id="header-season">Stagione 2026/27</span></div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="header-formation" class="select-compact" onchange="changeFormation(this.value)" title="Modulo tattico">
+          <option value="4-3-3">4-3-3</option>
+          <option value="4-4-2">4-4-2</option>
+          <option value="4-2-3-1">4-2-3-1</option>
+          <option value="4-3-1-2">4-3-1-2</option>
+          <option value="3-5-2">3-5-2</option>
+          <option value="5-3-2">5-3-2</option>
+          <option value="2-3-1">Calcio a 7 (2-3-1)</option>
+          <option value="1-2-1">Calcio a 5 (1-2-1)</option>
+        </select>
+        <button class="btn-primary" onclick="openNewMatchModal()">+ Partita</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast"></div>
+
+  <main>
+    <!-- ===============================================================
+         TAB 1: CAMPO (SINGOLA GIORNATA)
+         =============================================================== -->
+    <section id="view-pitch" class="view active">
+      <div class="card" style="padding: 10px;">
+        <div class="row-between">
+          <div style="flex: 1; min-width: 0;">
+            <label class="label-xs">Giornata Selezionata</label>
+            <select id="match-select" onchange="selectMatch(this.value)"></select>
+          </div>
+          <button class="btn-secondary" style="margin-top: 15px; flex-shrink: 0;" onclick="saveMatchSnapshot()">Salva</button>
+        </div>
+        <div id="scoreboard" class="scoreboard"></div>
+      </div>
+
+      <div class="pitch-legend">
+        <span><span class="ev-pill goal">⚽ 1</span> Gol</span>
+        <span><span class="ev-pill assist">👟 1</span> Assist</span>
+        <span><span class="badge-cap" style="display:inline-flex; width:14px; height:14px; font-size:9px; vertical-align:middle;">C</span> Cap.</span>
+        <span><span class="badge-mvp-star" style="display:inline-flex; width:14px; height:14px; font-size:9px; vertical-align:middle;">★</span> MVP</span>
+        <span><span class="ev-card yellow" style="vertical-align:middle;"></span> Giallo</span>
+        <span><span class="ev-card red" style="vertical-align:middle;"></span> Rosso</span>
+      </div>
+
+      <div class="pitch">
+        <div class="pitch-line-outer"></div>
+        <div class="pitch-midline"></div>
+        <div class="pitch-center-circle"></div>
+        <div class="pitch-center-dot"></div>
+        <div class="pitch-box-top"></div>
+        <div class="pitch-box-bottom"></div>
+        <div class="pitch-goal-top"></div>
+        <div class="pitch-goal-bottom"></div>
+        <div id="pitch-layer" class="pitch-players-layer"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom: 8px;">
+          <span class="small bold" style="text-transform: uppercase; letter-spacing: 0.04em;">Panchina & Subentrati</span>
+          <span class="muted" style="font-size: 11px;">Tocca per voto o cambio</span>
+        </div>
+        <div id="bench-list" class="bench-row"></div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         TAB 2: ROSA (CRUD COMPLETO + UPLOAD FOTO + BACKUP)
+         =============================================================== -->
+    <section id="view-roster" class="view">
+      <div class="row-between" style="margin-bottom: 12px;">
+        <div>
+          <h2 style="margin: 0; font-size: 19px; font-weight: 900;">La Rosa</h2>
+          <p class="muted small" style="margin: 2px 0 0;">Gestione completa e foto PNG/WebP trasparenti</p>
+        </div>
+        <button class="btn-primary" onclick="openPlayerModal()">+ Aggiungi</button>
+      </div>
+
+      <div id="role-filters" class="filter-pills">
+        <button class="pill active" data-role="Tutti" onclick="setRoleFilter('Tutti')">Tutti</button>
+        <button class="pill" data-role="POR" onclick="setRoleFilter('POR')">POR</button>
+        <button class="pill" data-role="DIF" onclick="setRoleFilter('DIF')">DIF</button>
+        <button class="pill" data-role="CEN" onclick="setRoleFilter('CEN')">CEN</button>
+        <button class="pill" data-role="ATT" onclick="setRoleFilter('ATT')">ATT</button>
+      </div>
+
+      <input type="file" id="quick-photo-input" accept="image/*" style="display: none;" onchange="handleQuickPhotoUpload(event)" />
+
+      <div id="roster-list" class="roster-grid"></div>
+
+      <!-- Backup & Ripristino -->
+      <div class="card" style="margin-top: 14px;">
+        <div class="row-between" style="flex-wrap: wrap; gap: 10px;">
+          <div style="min-width: 170px;">
+            <div class="small bold">💾 Backup & Ripristino Database</div>
+            <div class="muted" style="font-size: 11px;">Salva o carica foto, rosa, giornate e archivio anni (.json)</div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn-secondary" onclick="exportBackup()">Esporta Backup (.json)</button>
+            <label class="btn-secondary" style="cursor: pointer;">
+              Importa Backup (.json)
+              <input type="file" id="import-backup-input" accept=".json,application/json" style="display: none;" onchange="importBackup(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         TAB 3: STATISTICHE (GIORNATA | STAGIONE | ARCHIVIO ANNI)
+         =============================================================== -->
+    <section id="view-stats" class="view">
+      <div class="row-between" style="margin-bottom: 10px;">
+        <div>
+          <h2 style="margin: 0; font-size: 19px; font-weight: 900;">Statistiche & Archivio</h2>
+          <p class="muted small" style="margin: 2px 0 0;">Storico partite, stagionale e snapshot annuali</p>
+        </div>
+        <button class="btn-primary" onclick="openNewMatchModal()">Nuova Partita</button>
+      </div>
+
+      <div class="segmented" id="stats-segmented">
+        <button class="seg-btn active" data-sub="giornata" onclick="setStatsSub('giornata')">Giornata</button>
+        <button class="seg-btn" data-sub="stagione" onclick="setStatsSub('stagione')">Stagione</button>
+        <button class="seg-btn" data-sub="archivio" onclick="setStatsSub('archivio')">Archivio Stagioni</button>
+      </div>
+
+      <div id="stats-content"></div>
+    </section>
+
+    <!-- ===============================================================
+         TAB 4: CLASSIFICHE GENERALI
+         =============================================================== -->
+    <section id="view-leaderboard" class="view">
+      <h2 style="margin: 0; font-size: 19px; font-weight: 900;">Classifiche Stagionali</h2>
+      <p class="muted small" style="margin: 2px 0 12px;">Seleziona la statistica per ordinare la classifica</p>
+
+      <div id="lb-filters" class="filter-pills">
+        <button class="pill active" data-lb="avgRating" onclick="setLbTab('avgRating')">Media Voto</button>
+        <button class="pill" data-lb="goals" onclick="setLbTab('goals')">#Gol</button>
+        <button class="pill" data-lb="assists" onclick="setLbTab('assists')">#Assist</button>
+        <button class="pill" data-lb="cards" onclick="setLbTab('cards')">#Cartellini</button>
+        <button class="pill" data-lb="appearances" onclick="setLbTab('appearances')">#Presenze</button>
+        <button class="pill" data-lb="mvps" onclick="setLbTab('mvps')">#Volte MVP</button>
+      </div>
+
+      <div id="podium" class="podium"></div>
+      <div id="lb-list" class="card" style="padding: 0; overflow: hidden;"></div>
+    </section>
+  </main>
+
+  <!-- BOTTOM TAB NAVIGATION -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="pitch" onclick="switchTab('pitch')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><circle cx="12" cy="12" r="2.5"/></svg>
+        <span>Campo</span>
+      </button>
+      <button class="nav-btn" data-tab="roster" onclick="switchTab('roster')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Rosa</span>
+      </button>
+      <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>Statistiche</span>
+      </button>
+      <button class="nav-btn" data-tab="leaderboard" onclick="switchTab('leaderboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        <span>Classifiche</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODALE: PAGELLA GIOCATORE -->
+  <div id="rating-modal" class="modal-backdrop" onclick="backdropClose(event, 'rating-modal')">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div id="rm-thumb" class="roster-thumb" style="width: 46px; height: 50px;"></div>
+          <div>
+            <div id="rm-name" class="bold" style="font-size: 16px;"></div>
+            <div id="rm-meta" class="muted small"></div>
+          </div>
+        </div>
+        <button class="btn-secondary" style="padding: 6px 10px;" onclick="closeModal('rating-modal')">✕</button>
+      </div>
+
+      <div class="rating-panel">
+        <span class="label-xs">Voto Decimale (1.0 - 10.0)</span>
+        <div class="rating-controls">
+          <button type="button" class="step-lg" onclick="stepRating(-0.1)">−</button>
+          <input type="number" id="rm-input" class="rating-input" min="1" max="10" step="0.1" value="6.0" oninput="onRatingInput(this.value)" />
+          <button type="button" class="step-lg" onclick="stepRating(0.1)">+</button>
+        </div>
+        <input type="range" id="rm-slider" min="1" max="10" step="0.1" value="6.0" oninput="setRatingVal(this.value, true)" />
+        <div class="row-between muted" style="font-size: 10px; font-weight: 700;">
+          <span>1.0</span><span>4.0</span><span>6.0</span><span>8.0</span><span>10.0</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="counter-card">
+          <div class="small bold" style="margin-bottom: 6px; color: #4ade80;">⚽ Gol</div>
+          <div class="row-between" style="justify-content: center; gap: 12px;">
+            <button type="button" class="mini-step" onclick="stepStat('goals', -1)">−</button>
+            <span id="rm-goals" style="font-size: 20px; font-weight: 900; color: #4ade80;">0</span>
+            <button type="button" class="mini-step" style="background: #16a34a; color: #fff; border:none;" onclick="stepStat('goals', 1)">+</button>
+          </div>
+        </div>
+        <div class="counter-card">
+          <div class="small bold" style="margin-bottom: 6px; color: var(--blue);">👟 Assist</div>
+          <div class="row-between" style="justify-content: center; gap: 12px;">
+            <button type="button" class="mini-step" onclick="stepStat('assists', -1)">−</button>
+            <span id="rm-assists" style="font-size: 20px; font-weight: 900; color: var(--blue);">0</span>
+            <button type="button" class="mini-step" style="background: #0284c7; color: #fff; border:none;" onclick="stepStat('assists', 1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <span class="label-xs">Cartellini</span>
+        <div class="grid-3">
+          <button type="button" id="card-none" class="btn-secondary card-opt" onclick="setCard('none')">Nessuno</button>
+          <button type="button" id="card-yellow" class="btn-secondary card-opt" onclick="setCard('yellow')">🟨 Giallo</button>
+          <button type="button" id="card-red" class="btn-secondary card-opt" onclick="setCard('red')">🟥 Rosso</button>
+        </div>
+      </div>
+
+      <div id="rm-present-row" class="card" style="padding: 9px 12px; margin: 10px 0 0;">
+        <div class="row-between">
+          <span class="small bold">Presente / Entrato in campo</span>
+          <input type="checkbox" id="rm-present-check" style="width: 18px; height: 18px; accent-color: var(--accent);" />
+        </div>
+      </div>
+
+      <button type="button" id="rm-cap-btn" class="toggle-pill" onclick="toggleCap()">© Capitano (C)</button>
+      <button type="button" id="rm-mvp-btn" class="toggle-pill" onclick="toggleMvp()">★ MVP (Migliore in campo)</button>
+
+      <div id="rm-swap-wrap" style="margin-top: 12px; display: none;">
+        <label class="label-xs">Sostituisci giocatore in questa posizione</label>
+        <div style="display: flex; gap: 6px;">
+          <select id="rm-swap-select"></select>
+          <button type="button" class="btn-secondary" onclick="swapPlayerInSlot()">Cambia</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 14px;">
+        <button type="button" id="rm-remove-btn" class="btn-danger" onclick="removeFromSlot()">Togli dal campo</button>
+        <button type="button" class="btn-primary" onclick="saveRating()">Salva Pagella</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE: ASSEGNA GIOCATORE ALLO SLOT -->
+  <div id="assign-modal" class="modal-backdrop" onclick="backdropClose(event, 'assign-modal')">
+    <div class="modal-sheet">
+      <div class="row-between" style="margin-bottom: 10px;">
+        <div>
+          <div class="bold" style="font-size: 16px;">Schiera Giocatore</div>
+          <div id="assign-hint" class="small" style="color: var(--accent); font-weight: 700;"></div>
+        </div>
+        <button class="btn-secondary" style="padding: 6px 10px;" onclick="closeModal('assign-modal')">✕</button>
+      </div>
+      <div id="assign-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+    </div>
+  </div>
+
+  <!-- MODALE: NUOVA PARTITA -->
+  <div id="match-modal" class="modal-backdrop" onclick="backdropClose(event, 'match-modal')">
+    <div class="modal-sheet">
+      <div class="row-between" style="margin-bottom: 12px;">
+        <div class="bold" style="font-size: 17px;">Nuova Partita</div>
+        <button class="btn-secondary" style="padding: 6px 10px;" onclick="closeModal('match-modal')">✕</button>
+      </div>
+      <form onsubmit="createNewMatch(event)">
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <div>
+            <label class="label-xs">Data</label>
+            <input type="date" id="nm-date" required />
+          </div>
+          <div>
+            <label class="label-xs">Modulo</label>
+            <select id="nm-formation">
+              <option value="4-3-3">4-3-3</option>
+              <option value="4-4-2">4-4-2</option>
+              <option value="4-2-3-1">4-2-3-1</option>
+              <option value="4-3-1-2">4-3-1-2</option>
+              <option value="3-5-2">3-5-2</option>
+              <option value="5-3-2">5-3-2</option>
+              <option value="2-3-1">Calcio a 7 (2-3-1)</option>
+              <option value="1-2-1">Calcio a 5 (1-2-1)</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom: 10px;">
+          <label class="label-xs">Avversario</label>
+          <input type="text" id="nm-opponent" required placeholder="Es. Atletico Bar Sport" />
+        </div>
+        <div class="grid-2" style="margin-bottom: 14px;">
+          <div>
+            <label class="label-xs">Gol Nostri</label>
+            <input type="number" id="nm-gf" min="0" value="0" />
+          </div>
+          <div>
+            <label class="label-xs">Gol Avversari</label>
+            <input type="number" id="nm-ga" min="0" value="0" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn-secondary" onclick="closeModal('match-modal')">Annulla</button>
+          <button type="submit" class="btn-primary">Crea Partita</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE: CREA / MODIFICA GIOCATORE -->
+  <div id="player-modal" class="modal-backdrop" onclick="backdropClose(event, 'player-modal')">
+    <div class="modal-sheet">
+      <div class="row-between" style="margin-bottom: 12px;">
+        <div id="pm-title" class="bold" style="font-size: 17px;">Nuovo Giocatore</div>
+        <button class="btn-secondary" style="padding: 6px 10px;" onclick="closeModal('player-modal')">✕</button>
+      </div>
+      <form onsubmit="savePlayer(event)">
+        <input type="hidden" id="pm-id" />
+        <input type="hidden" id="pm-photo" />
+
+        <div class="card" style="padding: 10px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; background: var(--bg);">
+          <div id="pm-preview" class="roster-thumb checkered-bg" style="width: 58px; height: 64px; padding: 3px;"></div>
+          <div style="flex: 1;">
+            <div class="small bold" style="margin-bottom: 6px;">Foto (PNG/WebP trasparente)</div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <label class="btn-primary" style="padding: 6px 10px; font-size: 11px;">
+                Carica Foto
+                <input type="file" id="pm-file" accept="image/*" style="display: none;" onchange="handlePhotoUpload(event)" />
+              </label>
+              <button type="button" id="pm-clear-photo" class="btn-danger" style="padding: 6px 10px; font-size: 11px; display: none;" onclick="clearPhoto()">Rimuovi</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <label class="label-xs">Nome e Cognome</label>
+          <input type="text" id="pm-name" required placeholder="Es. Marco Rossi" />
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <div>
+            <label class="label-xs">Soprannome</label>
+            <input type="text" id="pm-nick" placeholder="Es. Bomber" />
+          </div>
+          <div>
+            <label class="label-xs">Numero di maglia</label>
+            <input type="number" id="pm-number" min="1" max="99" required value="10" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 12px;">
+          <div>
+            <label class="label-xs">Ruolo</label>
+            <select id="pm-role">
+              <option value="POR">POR - Portiere</option>
+              <option value="DIF">DIF - Difensore</option>
+              <option value="CEN">CEN - Centrocampista</option>
+              <option value="ATT">ATT - Attaccante</option>
+            </select>
+          </div>
+          <div>
+            <label class="label-xs">Colore Maglia (default)</label>
+            <div id="pm-colors" style="display: flex; gap: 6px; padding-top: 6px;"></div>
+            <input type="hidden" id="pm-color" value="#10b981" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <button type="button" class="btn-secondary" onclick="closeModal('player-modal')">Annulla</button>
+          <button type="submit" class="btn-primary">Salva Giocatore</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE: CHIUDI E SALVA ANNATA (SNAPSHOT) -->
+  <div id="snapshot-modal" class="modal-backdrop" onclick="backdropClose(event, 'snapshot-modal')">
+    <div class="modal-sheet">
+      <div class="row-between" style="margin-bottom: 12px;">
+        <div class="bold" style="font-size: 17px;">Chiudi e salva annata (Snapshot)</div>
+        <button class="btn-secondary" style="padding: 6px 10px;" onclick="closeModal('snapshot-modal')">✕</button>
+      </div>
+      <p class="muted small" style="margin: 0 0 12px;">
+        Congela e salva una copia immutabile di tutta la stagione corrente (rosa, foto, partite, statistiche e classifiche) nell'Archivio Stagioni su IndexedDB.
+      </p>
+      <div style="margin-bottom: 10px;">
+        <label class="label-xs">Nome Stagione / Annata</label>
+        <input type="text" id="snap-label" placeholder="Es. Stagione 2026/27" />
+      </div>
+      <div class="card" style="background: var(--bg); padding: 10px; margin-bottom: 12px;">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: 700;">
+          <input type="checkbox" id="snap-reset" style="width: 18px; height: 18px; accent-color: var(--accent);" />
+          Azzera le partite per iniziare la nuova annata (mantiene la rosa e le foto)
+        </label>
+      </div>
+      <div class="grid-2">
+        <button type="button" class="btn-secondary" onclick="closeModal('snapshot-modal')">Annulla</button>
+        <button type="button" class="btn-primary" onclick="confirmSaveSnapshot()">Salva Snapshot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE: DETTAGLIO SNAPSHOT PASSATO (SOLA LETTURA) -->
+  <div id="snapshot-view-modal" class="modal-backdrop" onclick="backdropClose(event, 'snapshot-view-modal')">
+    <div class="modal-sheet">
+      <div class="row-between" style="margin-bottom: 10px;">
+        <div>
+          <div id="sv-title" class="bold" style="font-size: 17px;"></div>
+          <div id="sv-date" class="muted small"></div>
+        </div>
+        <button class="btn-secondary" style="padding: 6px 10px;" onclick="closeModal('snapshot-view-modal')">✕</button>
+      </div>
+      <div id="sv-body"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       REGISTRAZIONE DINAMICA DEL SERVICE WORKER (BLOB URL / OFFLINE)
+       ===================================================================== */
+    (function registerInlineSW() {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE_NAME = 'calcettomanager-cache-v1';
+          self.addEventListener('install', event => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(cache => cache.addAll(['./'])).catch(() => {})
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', event => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', event => {
+            event.respondWith(
+              caches.match(event.request).then(cached => cached || fetch(event.request).then(res => {
+                if (res && res.status === 200 && res.type === 'basic') {
+                  const copy = res.clone();
+                  caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
+                }
+                return res;
+              }).catch(() => cached))
+            );
+          });
+        `;
+        try {
+          const blob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (e) {
+          // Fallback silenzioso su browser/contesti che non permettono Blob SW
+        }
+      }
+    })();
+
+    /* =====================================================================
+       PERSISTENZA PRIMARIA CON INDEXEDDB ("CalcettoManagerDB")
+       ===================================================================== */
+    const STORAGE_KEY = 'calcettomanager_state_v1';
+    const IDB_NAME = 'CalcettoManagerDB';
+    const IDB_STORE = 'state';
+    let ramFallback = null;
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB non disponibile'));
+          return;
+        }
+        const req = window.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGet(key) {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSet(key, val) {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        const req = tx.objectStore(IDB_STORE).put(val, key);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    const storage = {
+      loadSync() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return ramFallback;
+        }
+      },
+      save(data) {
+        ramFallback = data;
+        idbSet(STORAGE_KEY, data).catch(() => {});
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          // Quando le immagini superano il limite di localStorage (~5MB),
+          // IndexedDB conserva comunque tutto in modo permanente.
+        }
+      }
+    };
+
+    /* =====================================================================
+       MODULI TATTICI BEN DISTANZIATI (ZERO SOVRAPPOSIZIONI SU IPHONE)
+       ===================================================================== */
+    const FORMATIONS = {
+      '4-3-3': [
+        { slot: 'GK', role: 'POR', x: 50, y: 90 },
+        { slot: 'LB', role: 'DIF', x: 13, y: 71 },
+        { slot: 'LCB', role: 'DIF', x: 37.5, y: 75 },
+        { slot: 'RCB', role: 'DIF', x: 62.5, y: 75 },
+        { slot: 'RB', role: 'DIF', x: 87, y: 71 },
+        { slot: 'LCM', role: 'CEN', x: 19, y: 45 },
+        { slot: 'CM', role: 'CEN', x: 50, y: 51 },
+        { slot: 'RCM', role: 'CEN', x: 81, y: 45 },
+        { slot: 'LW', role: 'ATT', x: 18, y: 20 },
+        { slot: 'ST', role: 'ATT', x: 50, y: 13 },
+        { slot: 'RW', role: 'ATT', x: 82, y: 20 }
+      ],
+      '4-4-2': [
+        { slot: 'GK', role: 'POR', x: 50, y: 90 },
+        { slot: 'LB', role: 'DIF', x: 13, y: 71 },
+        { slot: 'LCB', role: 'DIF', x: 37.5, y: 75 },
+        { slot: 'RCB', role: 'DIF', x: 62.5, y: 75 },
+        { slot: 'RB', role: 'DIF', x: 87, y: 71 },
+        { slot: 'LM', role: 'CEN', x: 13, y: 45 },
+        { slot: 'LCM', role: 'CEN', x: 37.5, y: 50 },
+        { slot: 'RCM', role: 'CEN', x: 62.5, y: 50 },
+        { slot: 'RM', role: 'CEN', x: 87, y: 45 },
+        { slot: 'LST', role: 'ATT', x: 32, y: 18 },
+        { slot: 'RST', role: 'ATT', x: 68, y: 18 }
+      ],
+      '4-2-3-1': [
+        { slot: 'GK', role: 'POR', x: 50, y: 90 },
+        { slot: 'LB', role: 'DIF', x: 13, y: 71 },
+        { slot: 'LCB', role: 'DIF', x: 37.5, y: 75 },
+        { slot: 'RCB', role: 'DIF', x: 62.5, y: 75 },
+        { slot: 'RB', role: 'DIF', x: 87, y: 71 },
+        { slot: 'LDM', role: 'CEN', x: 34, y: 54 },
+        { slot: 'RDM', role: 'CEN', x: 66, y: 54 },
+        { slot: 'LAM', role: 'CEN', x: 16, y: 31 },
+        { slot: 'CAM', role: 'CEN', x: 50, y: 34 },
+        { slot: 'RAM', role: 'CEN', x: 84, y: 31 },
+        { slot: 'ST', role: 'ATT', x: 50, y: 12 }
+      ],
+      '4-3-1-2': [
+        { slot: 'GK', role: 'POR', x: 50, y: 90 },
+        { slot: 'LB', role: 'DIF', x: 13, y: 71 },
+        { slot: 'LCB', role: 'DIF', x: 37.5, y: 75 },
+        { slot: 'RCB', role: 'DIF', x: 62.5, y: 75 },
+        { slot: 'RB', role: 'DIF', x: 87, y: 71 },
+        { slot: 'LCM', role: 'CEN', x: 19, y: 51 },
+        { slot: 'CM', role: 'CEN', x: 50, y: 55 },
+        { slot: 'RCM', role: 'CEN', x: 81, y: 51 },
+        { slot: 'CAM', role: 'CEN', x: 50, y: 33 },
+        { slot: 'LST', role: 'ATT', x: 30, y: 14 },
+        { slot: 'RST', role: 'ATT', x: 70, y: 14 }
+      ],
+      '3-5-2': [
+        { slot: 'GK', role: 'POR', x: 50, y: 90 },
+        { slot: 'LCB', role: 'DIF', x: 22, y: 72 },
+        { slot: 'CB', role: 'DIF', x: 50, y: 76 },
+        { slot: 'RCB', role: 'DIF', x: 78, y: 72 },
+        { slot: 'LWB', role: 'CEN', x: 13, y: 44 },
+        { slot: 'LCM', role: 'CEN', x: 31, y: 52 },
+        { slot: 'CM', role: 'CEN', x: 50, y: 39 },
+        { slot: 'RCM', role: 'CEN', x: 69, y: 52 },
+        { slot: 'RWB', role: 'CEN', x: 87, y: 44 },
+        { slot: 'LST', role: 'ATT', x: 32, y: 17 },
+        { slot: 'RST', role: 'ATT', x: 68, y: 17 }
+      ],
+      '5-3-2': [
+        { slot: 'GK', role: 'POR', x: 50, y: 90 },
+        { slot: 'LWB', role: 'DIF', x: 10, y: 67 },
+        { slot: 'LCB', role: 'DIF', x: 30, y: 75 },
+        { slot: 'CB', role: 'DIF', x: 50, y: 78 },
+        { slot: 'RCB', role: 'DIF', x: 70, y: 75 },
+        { slot: 'RWB', role: 'DIF', x: 90, y: 67 },
+        { slot: 'LCM', role: 'CEN', x: 21, y: 44 },
+        { slot: 'CM', role: 'CEN', x: 50, y: 49 },
+        { slot: 'RCM', role: 'CEN', x: 79, y: 44 },
+        { slot: 'LST', role: 'ATT', x: 32, y: 17 },
+        { slot: 'RST', role: 'ATT', x: 68, y: 17 }
+      ],
+      '2-3-1': [
+        { slot: 'GK', role: 'POR', x: 50, y: 89 },
+        { slot: 'LD', role: 'DIF', x: 28, y: 69 },
+        { slot: 'RD', role: 'DIF', x: 72, y: 69 },
+        { slot: 'LM', role: 'CEN', x: 18, y: 45 },
+        { slot: 'CM', role: 'CEN', x: 50, y: 48 },
+        { slot: 'RM', role: 'CEN', x: 82, y: 45 },
+        { slot: 'ST', role: 'ATT', x: 50, y: 18 }
+      ],
+      '1-2-1': [
+        { slot: 'GK', role: 'POR', x: 50, y: 88 },
+        { slot: 'FIX', role: 'DIF', x: 50, y: 66 },
+        { slot: 'ALA_L', role: 'CEN', x: 20, y: 44 },
+        { slot: 'ALA_R', role: 'CEN', x: 80, y: 44 },
+        { slot: 'PIV', role: 'ATT', x: 50, y: 18 }
+      ]
+    };
+
+    const JERSEY_COLORS = ['#10b981', '#2563eb', '#dc2626', '#d97706', '#7c3aed', '#0891b2'];
+
+    /* =====================================================================
+       ROSA INIZIALE PRE-CARICATA (13 GIOCATORI ESATTI RICHIESTI)
+       ===================================================================== */
+    function createDefaultState() {
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        seasonLabel: 'Stagione 2026/27',
+        players: [
+          { id: 'p1',  name: 'Gabriel Dini',      nickname: 'Toretto',          number: 1,  role: 'POR', color: '#d97706', photo: '' },
+          { id: 'p2',  name: 'Jacopo Lunardi',    nickname: '',                 number: 12, role: 'POR', color: '#0891b2', photo: '' },
+          { id: 'p3',  name: 'Riccardo Sarti',    nickname: "L'uomo grigliata", number: 2,  role: 'DIF', color: '#2563eb', photo: '' },
+          { id: 'p4',  name: 'Tommaso Gaddi',     nickname: '',                 number: 5,  role: 'DIF', color: '#2563eb', photo: '' },
+          { id: 'p5',  name: 'Luca Ferrando',     nickname: 'Stone',            number: 4,  role: 'DIF', color: '#2563eb', photo: '' },
+          { id: 'p6',  name: 'Andrea Monti',      nickname: 'Capitano',         number: 6,  role: 'CEN', color: '#10b981', photo: '' },
+          { id: 'p7',  name: 'Alessio Puppa',     nickname: '',                 number: 8,  role: 'CEN', color: '#10b981', photo: '' },
+          { id: 'p8',  name: 'Matteo Bacci',      nickname: '',                 number: 14, role: 'CEN', color: '#10b981', photo: '' },
+          { id: 'p9',  name: 'Tarik',             nickname: '',                 number: 7,  role: 'CEN', color: '#10b981', photo: '' },
+          { id: 'p10', name: 'Lorenzo Radicchi',  nickname: '',                 number: 10, role: 'CEN', color: '#7c3aed', photo: '' },
+          { id: 'p11', name: 'Samuele Puppa',     nickname: '',                 number: 11, role: 'ATT', color: '#dc2626', photo: '' },
+          { id: 'p12', name: 'Francesco',         nickname: 'Tamburino',        number: 9,  role: 'ATT', color: '#dc2626', photo: '' },
+          { id: 'p13', name: 'Filippo Tortelli',  nickname: '',                 number: 17, role: 'ATT', color: '#dc2626', photo: '' }
+        ],
+        matches: [
+          {
+            id: 'm1',
+            date: today,
+            opponent: 'Real Bar Sport',
+            formation: '4-2-3-1',
+            goalsFor: 3,
+            goalsAgainst: 1,
+            mvpId: 'p12',
+            captainId: 'p6', // Andrea Monti ("Capitano") di default
+            lineup: {
+              GK: 'p1',   // Gabriel Dini
+              LB: 'p3',   // Riccardo Sarti
+              LCB: 'p5',  // Luca Ferrando ("Stone")
+              RCB: 'p4',  // Tommaso Gaddi
+              RB: 'p8',   // Matteo Bacci
+              LDM: 'p6',  // Andrea Monti (C)
+              RDM: 'p7',  // Alessio Puppa
+              LAM: 'p9',  // Tarik
+              CAM: 'p10', // Lorenzo Radicchi
+              RAM: 'p11', // Samuele Puppa
+              ST: 'p12'   // Francesco ("Tamburino")
+            },
+            ratings: {
+              p1:  { rating: 6.5, goals: 0, assists: 0, card: 'none',   status: 'Titolare' },
+              p2:  { rating: 6.0, goals: 0, assists: 0, card: 'none',   status: 'Panchina' },
+              p3:  { rating: 7.1, goals: 0, assists: 0, card: 'none',   status: 'Titolare' },
+              p4:  { rating: 6.7, goals: 0, assists: 0, card: 'none',   status: 'Titolare' },
+              p5:  { rating: 6.9, goals: 0, assists: 0, card: 'yellow', status: 'Titolare' },
+              p6:  { rating: 7.4, goals: 0, assists: 1, card: 'none',   status: 'Titolare' },
+              p7:  { rating: 7.0, goals: 0, assists: 0, card: 'none',   status: 'Titolare' },
+              p8:  { rating: 6.2, goals: 0, assists: 0, card: 'none',   status: 'Titolare' },
+              p9:  { rating: 7.6, goals: 1, assists: 1, card: 'none',   status: 'Titolare' },
+              p10: { rating: 7.5, goals: 0, assists: 1, card: 'none',   status: 'Titolare' },
+              p11: { rating: 6.8, goals: 0, assists: 0, card: 'none',   status: 'Titolare' },
+              p12: { rating: 8.4, goals: 2, assists: 0, card: 'none',   status: 'Titolare' },
+              p13: { rating: 6.6, goals: 0, assists: 0, card: 'none',   status: 'Subentrato' }
+            }
+          }
+        ],
+        snapshots: [],
+        activeMatchId: 'm1'
+      };
+    }
+
+    let state = storage.loadSync();
+    if (!state || !Array.isArray(state.players) || !Array.isArray(state.matches)) {
+      state = createDefaultState();
+      storage.save(state);
+    }
+    if (!Array.isArray(state.snapshots)) state.snapshots = [];
+    if (!state.seasonLabel) state.seasonLabel = 'Stagione 2026/27';
+
+    let currentRoleFilter = 'Tutti';
+    let currentStatsSub = 'giornata';
+    let currentStatsMatchId = null;
+    let currentLbTab = 'avgRating';
+    let assignSlot = null;
+    let rmPlayerId = null;
+    let rmSlot = null;
+    let quickPhotoPlayerId = null;
+    let rmDraft = { rating: 6.0, goals: 0, assists: 0, card: 'none', isMvp: false, isCap: false };
+
+    function persist() { storage.save(state); }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function getActiveMatch() {
+      if (!state.matches.length) return null;
+      let m = state.matches.find(x => x.id === state.activeMatchId);
+      if (!m) { m = state.matches[0]; state.activeMatchId = m.id; }
+      return m;
+    }
+
+    function getPlayer(id, list = state.players) {
+      return (list || []).find(p => p.id === id);
+    }
+
+    function formatDate(d) {
+      if (!d) return '';
+      const parts = d.split('-');
+      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : d;
+    }
+
+    function ratingClass(val, isMvp) {
+      if (isMvp) return 'mvp';
+      const n = Number(val) || 0;
+      if (n >= 7.0) return 'high';
+      if (n >= 6.3) return 'azure';
+      if (n >= 5.5) return 'mid';
+      return 'low';
+    }
+
+    /* Avatar SVG minimalista di default (senza cerchi o cornici) */
+    function jerseySvg(color, number, role) {
+      return `
+        <svg class="figure-jersey" viewBox="0 0 64 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M22 24 C22 10, 42 10, 42 24 Z" fill="#1e293b"/>
+          <circle cx="32" cy="20" r="10.5" fill="#f1d2b6"/>
+          <path d="M22 18 C22 11, 42 11, 42 18 C38 15, 26 15, 22 18 Z" fill="#1e293b"/>
+          <path d="M12 70 C12 46, 18 35, 26 33 L32 39 L38 33 C46 35, 52 46, 52 70 Z" fill="${color || '#10b981'}"/>
+          <path d="M26 33 L32 39 L38 33" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linejoin="round"/>
+          <text x="32" y="56" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="15" font-weight="900">${number ?? ''}</text>
+          ${role ? `<text x="32" y="66" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-family="system-ui, sans-serif" font-size="7" font-weight="800">${role}</text>` : ''}
+        </svg>
+      `;
+    }
+
+    function playerFigureHTML(p, extraClass = 'figure-img') {
+      if (p && p.photo) {
+        return `<img class="${extraClass}" src="${p.photo}" alt="${p.name}" />`;
+      }
+      return jerseySvg(p ? p.color : '#10b981', p ? p.number : '', p ? p.role : '');
+    }
+
+    /* =====================================================================
+       COMPRESSIONE TRASPARENTE MAX 220px (MAI JPEG, ZERO SFONDI NERI)
+       ===================================================================== */
+    function compressTransparentImage(file, callback) {
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const MAX = 220;
+          let w = img.width, h = img.height;
+          if (w > h) {
+            if (w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+          } else {
+            if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          let out = canvas.toDataURL('image/webp', 0.88);
+          if (!out.startsWith('data:image/webp')) {
+            out = canvas.toDataURL('image/png');
+          }
+          callback(out);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* =====================================================================
+       CALCOLO STATISTICHE
+       ===================================================================== */
+    function calcStats(pid, matchesArr = state.matches) {
+      let appearances = 0, goals = 0, assists = 0, mvps = 0, cards = 0, yellows = 0, reds = 0, rSum = 0, rCnt = 0;
+      (matchesArr || []).forEach(m => {
+        if (m.mvpId === pid) mvps++;
+        const r = m.ratings && m.ratings[pid];
+        if (r && (r.status === 'Titolare' || r.status === 'Subentrato')) {
+          appearances++;
+          goals += Number(r.goals) || 0;
+          assists += Number(r.assists) || 0;
+          if (r.card === 'yellow') { yellows++; cards++; }
+          if (r.card === 'red') { reds++; cards++; }
+          if (Number(r.rating) > 0) { rSum += Number(r.rating); rCnt++; }
+        }
+      });
+      return {
+        appearances, goals, assists, mvps, cards, yellows, reds,
+        avgRating: rCnt > 0 ? rSum / rCnt : 0
+      };
+    }
+
+    /* =====================================================================
+       NAVIGAZIONE E MODALI
+       ===================================================================== */
+    function switchTab(tab) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderAll();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function backdropClose(e, id) { if (e.target.id === id) closeModal(id); }
+
+    /* =====================================================================
+       TAB 1: CAMPO
+       ===================================================================== */
+    function renderPitch() {
+      document.getElementById('header-season').textContent = state.seasonLabel || 'Stagione 2026/27';
+      const mSelect = document.getElementById('match-select');
+      const hForm = document.getElementById('header-formation');
+      const sb = document.getElementById('scoreboard');
+      const layer = document.getElementById('pitch-layer');
+      const bench = document.getElementById('bench-list');
+
+      const m = getActiveMatch();
+      if (!m) {
+        mSelect.innerHTML = `<option value="">Nessuna partita</option>`;
+        sb.innerHTML = `<span class="muted small">Premi "+ Partita" per iniziare</span>`;
+        layer.innerHTML = '';
+        bench.innerHTML = `<span class="muted small">Nessuna giornata attiva.</span>`;
+        return;
+      }
+
+      mSelect.innerHTML = state.matches
+        .map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${formatDate(x.date)} • vs ${x.opponent}</option>`)
+        .join('');
+
+      hForm.value = m.formation || '4-3-3';
+
+      sb.innerHTML = `
+        <div class="team-score">
+          <span>NOI</span>
+          <button class="mini-step" onclick="adjustScore('goalsFor', -1)">−</button>
+          <span class="score-num">${m.goalsFor || 0}</span>
+          <button class="mini-step" onclick="adjustScore('goalsFor', 1)">+</button>
+        </div>
+        <span class="muted" style="font-size: 10px; font-weight: 800;">VS</span>
+        <div class="team-score">
+          <button class="mini-step" onclick="adjustScore('goalsAgainst', -1)">−</button>
+          <span class="score-num away">${m.goalsAgainst || 0}</span>
+          <button class="mini-step" onclick="adjustScore('goalsAgainst', 1)">+</button>
+          <span style="max-width: 105px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${m.opponent}</span>
+        </div>
+      `;
+
+      const slots = FORMATIONS[m.formation] || FORMATIONS['4-3-3'];
+      const lineup = m.lineup || {};
+      const ratings = m.ratings || {};
+
+      layer.innerHTML = slots.map(s => {
+        const pid = lineup[s.slot];
+        const p = pid ? getPlayer(pid) : null;
+
+        if (!p) {
+          return `
+            <button class="player-spot" style="left:${s.x}%; top:${s.y}%;" onclick="openAssignModal('${s.slot}', '${s.role}')">
+              <div class="figure-stage">
+                <div class="figure-empty-plus">+</div>
+              </div>
+              <span class="player-label">${s.role}</span>
+            </button>
+          `;
+        }
+
+        const r = ratings[p.id] || { rating: 6.0, goals: 0, assists: 0, card: 'none' };
+        const isMvp = m.mvpId === p.id;
+        const isCap = m.captainId === p.id;
+        const rCls = ratingClass(r.rating, isMvp);
+        const displayLabel = p.nickname || p.name.split(' ')[0];
+        const hasEvents = (r.goals > 0 || r.assists > 0 || r.card === 'yellow' || r.card === 'red');
+
+        return `
+          <button class="player-spot" style="left:${s.x}%; top:${s.y}%;" onclick="openRatingModal('${p.id}', '${s.slot}')">
+            <div class="figure-stage">
+              ${playerFigureHTML(p, 'figure-img')}
+              <div class="mini-rating ${rCls}">${Number(r.rating || 6).toFixed(1)}</div>
+              ${(isCap || isMvp) ? `
+                <div class="mini-top-left">
+                  ${isCap ? `<span class="badge-cap">C</span>` : ''}
+                  ${isMvp ? `<span class="badge-mvp-star">★</span>` : ''}
+                </div>` : ''}
+            </div>
+            <span class="player-label">${displayLabel}</span>
+            ${hasEvents ? `
+              <div class="events-row">
+                ${r.goals > 0 ? `<span class="ev-pill goal">⚽ ${r.goals}</span>` : ''}
+                ${r.assists > 0 ? `<span class="ev-pill assist">👟 ${r.assists}</span>` : ''}
+                ${r.card === 'yellow' ? `<span class="ev-card yellow" title="Ammonito"></span>` : ''}
+                ${r.card === 'red' ? `<span class="ev-card red" title="Espulso"></span>` : ''}
+              </div>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      const onPitch = new Set(Object.values(lineup));
+      const benchPlayers = state.players.filter(p => !onPitch.has(p.id));
+      if (!benchPlayers.length) {
+        bench.innerHTML = `<span class="muted small">Tutti i giocatori sono titolari.</span>`;
+      } else {
+        bench.innerHTML = benchPlayers.map(p => {
+          const r = ratings[p.id];
+          const subbed = r && r.status === 'Subentrato';
+          return `
+            <button class="bench-card ${subbed ? 'subbed' : ''}" onclick="openRatingModal('${p.id}', null)">
+              <div class="bench-thumb">${playerFigureHTML(p, 'figure-img')}</div>
+              <span style="font-size: 10px; font-weight: 800; margin-top: 3px; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                ${p.nickname || p.name.split(' ')[0]}
+              </span>
+              <span style="font-size: 9.5px; font-weight: 800; color: ${subbed ? 'var(--accent)' : 'var(--muted)'};">
+                ${subbed ? Number(r.rating).toFixed(1) : p.role}
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function selectMatch(id) {
+      state.activeMatchId = id;
+      persist();
+      renderPitch();
+    }
+
+    function changeFormation(f) {
+      const m = getActiveMatch();
+      if (!m) return;
+      m.formation = f;
+      persist();
+      renderPitch();
+      toast(`Modulo ${f} impostato`);
+    }
+
+    function adjustScore(field, delta) {
+      const m = getActiveMatch();
+      if (!m) return;
+      m[field] = Math.max(0, (Number(m[field]) || 0) + delta);
+      persist();
+      renderPitch();
+    }
+
+    function saveMatchSnapshot() {
+      persist();
+      toast('Giornata salvata in IndexedDB!');
+    }
+
+    /* =====================================================================
+       MODALE ASSEGNAZIONE & PAGELLA
+       ===================================================================== */
+    function openAssignModal(slot, role) {
+      const m = getActiveMatch();
+      if (!m) return;
+      assignSlot = slot;
+      document.getElementById('assign-hint').textContent = `Ruolo consigliato: ${role}`;
+      const onPitch = new Set(Object.values(m.lineup || {}));
+      const available = state.players.filter(p => !onPitch.has(p.id));
+      const list = document.getElementById('assign-list');
+
+      if (!available.length) {
+        list.innerHTML = `<p class="muted small" style="text-align:center; padding: 14px 0;">Tutti i giocatori della rosa sono già in campo.</p>`;
+      } else {
+        list.innerHTML = available.map(p => `
+          <button class="btn-secondary row-between" style="width:100%; padding:8px 12px;" onclick="assignPlayer('${p.id}')">
+            <span style="display:flex; align-items:center; gap:10px;">
+              <span class="bench-thumb" style="width:34px; height:38px;">${playerFigureHTML(p, 'figure-img')}</span>
+              <span style="text-align:left;">
+                <div class="bold small">${p.name}</div>
+                <div class="muted" style="font-size:10px;">#${p.number} • ${p.role}${p.nickname ? ' • ' + p.nickname : ''}</div>
+              </span>
+            </span>
+            <span style="color:var(--accent); font-size:12px; font-weight:800;">Schiera</span>
+          </button>
+        `).join('');
+      }
+      openModal('assign-modal');
+    }
+
+    function assignPlayer(pid) {
+      const m = getActiveMatch();
+      if (!m || !assignSlot) return;
+      m.lineup = m.lineup || {};
+      m.ratings = m.ratings || {};
+      m.lineup[assignSlot] = pid;
+      if (!m.ratings[pid]) {
+        m.ratings[pid] = { rating: 6.0, goals: 0, assists: 0, card: 'none', status: 'Titolare' };
+      } else {
+        m.ratings[pid].status = 'Titolare';
+      }
+      persist();
+      closeModal('assign-modal');
+      renderAll();
+    }
+
+    function openRatingModal(pid, slot) {
+      const m = getActiveMatch();
+      const p = getPlayer(pid);
+      if (!m || !p) return;
+
+      rmPlayerId = pid;
+      rmSlot = slot;
+      const cur = (m.ratings && m.ratings[pid]) || { rating: 6.0, goals: 0, assists: 0, card: 'none', status: slot ? 'Titolare' : 'Panchina' };
+      rmDraft = {
+        rating: Number(cur.rating) || 6.0,
+        goals: Number(cur.goals) || 0,
+        assists: Number(cur.assists) || 0,
+        card: cur.card || 'none',
+        isMvp: m.mvpId === pid,
+        isCap: m.captainId === pid
+      };
+
+      document.getElementById('rm-thumb').innerHTML = playerFigureHTML(p, 'figure-img');
+      document.getElementById('rm-name').textContent = p.name;
+      document.getElementById('rm-meta').textContent = `#${p.number} • ${p.role}${p.nickname ? ' • ' + p.nickname : ''}`;
+
+      setRatingVal(rmDraft.rating, true);
+      document.getElementById('rm-goals').textContent = rmDraft.goals;
+      document.getElementById('rm-assists').textContent = rmDraft.assists;
+      setCard(rmDraft.card);
+      updateToggleUI();
+
+      const presentCheck = document.getElementById('rm-present-check');
+      presentCheck.checked = slot ? true : (cur.status === 'Subentrato');
+      document.getElementById('rm-present-row').style.display = slot ? 'none' : 'block';
+      document.getElementById('rm-remove-btn').style.display = slot ? 'inline-flex' : 'none';
+
+      const swapWrap = document.getElementById('rm-swap-wrap');
+      const swapSel = document.getElementById('rm-swap-select');
+      if (slot) {
+        const others = state.players.filter(x => x.id !== pid);
+        if (others.length) {
+          swapSel.innerHTML = others.map(x => `<option value="${x.id}">#${x.number} ${x.name} (${x.role})</option>`).join('');
+          swapWrap.style.display = 'block';
+        } else {
+          swapWrap.style.display = 'none';
+        }
+      } else {
+        swapWrap.style.display = 'none';
+      }
+
+      openModal('rating-modal');
+    }
+
+    function setRatingVal(val, syncInput) {
+      const n = Math.round(Math.min(10, Math.max(1, parseFloat(String(val).replace(',', '.')) || 6.0)) * 10) / 10;
+      rmDraft.rating = n;
+      const input = document.getElementById('rm-input');
+      const slider = document.getElementById('rm-slider');
+      if (syncInput) input.value = n.toFixed(1);
+      slider.value = n;
+      input.style.color = n >= 7.0 ? 'var(--accent)' : (n >= 6.0 ? 'var(--blue)' : (n >= 5.5 ? 'var(--amber)' : 'var(--red)'));
+    }
+
+    function onRatingInput(val) {
+      if (val === '' || val === '-') return;
+      const parsed = parseFloat(String(val).replace(',', '.'));
+      if (!isNaN(parsed)) setRatingVal(parsed, false);
+    }
+
+    function stepRating(delta) { setRatingVal(rmDraft.rating + delta, true); }
+
+    function stepStat(key, delta) {
+      rmDraft[key] = Math.max(0, rmDraft[key] + delta);
+      document.getElementById(key === 'goals' ? 'rm-goals' : 'rm-assists').textContent = rmDraft[key];
+    }
+
+    function setCard(type) {
+      rmDraft.card = type;
+      ['none', 'yellow', 'red'].forEach(t => {
+        document.getElementById('card-' + t).className = 'btn-secondary card-opt' + (t === type ? ' active-' + t : '');
+      });
+    }
+
+    function toggleMvp() { rmDraft.isMvp = !rmDraft.isMvp; updateToggleUI(); }
+    function toggleCap() { rmDraft.isCap = !rmDraft.isCap; updateToggleUI(); }
+
+    function updateToggleUI() {
+      document.getElementById('rm-mvp-btn').className = 'toggle-pill' + (rmDraft.isMvp ? ' active-mvp' : '');
+      document.getElementById('rm-cap-btn').className = 'toggle-pill' + (rmDraft.isCap ? ' active-cap' : '');
+    }
+
+    function swapPlayerInSlot() {
+      const m = getActiveMatch();
+      if (!m || !rmSlot) return;
+      const newPid = document.getElementById('rm-swap-select').value;
+      if (!newPid) return;
+      const existingSlot = Object.keys(m.lineup).find(k => m.lineup[k] === newPid);
+      if (existingSlot) m.lineup[existingSlot] = rmPlayerId;
+      m.lineup[rmSlot] = newPid;
+      m.ratings = m.ratings || {};
+      if (!m.ratings[newPid]) m.ratings[newPid] = { rating: 6.0, goals: 0, assists: 0, card: 'none', status: 'Titolare' };
+      else m.ratings[newPid].status = 'Titolare';
+      persist();
+      closeModal('rating-modal');
+      renderAll();
+      toast('Giocatore sostituito!');
+    }
+
+    function saveRating() {
+      const m = getActiveMatch();
+      if (!m || !rmPlayerId) return;
+      m.ratings = m.ratings || {};
+      const status = rmSlot ? 'Titolare' : (document.getElementById('rm-present-check').checked ? 'Subentrato' : 'Panchina');
+      m.ratings[rmPlayerId] = {
+        rating: rmDraft.rating,
+        goals: rmDraft.goals,
+        assists: rmDraft.assists,
+        card: rmDraft.card,
+        status
+      };
+      if (rmDraft.isMvp) m.mvpId = rmPlayerId;
+      else if (m.mvpId === rmPlayerId) m.mvpId = null;
+
+      if (rmDraft.isCap) m.captainId = rmPlayerId;
+      else if (m.captainId === rmPlayerId) m.captainId = null;
+
+      persist();
+      closeModal('rating-modal');
+      renderAll();
+      toast('Pagella salvata!');
+    }
+
+    function removeFromSlot() {
+      const m = getActiveMatch();
+      if (!m || !rmSlot) return;
+      delete m.lineup[rmSlot];
+      if (m.ratings && m.ratings[rmPlayerId]) m.ratings[rmPlayerId].status = 'Panchina';
+      persist();
+      closeModal('rating-modal');
+      renderAll();
+    }
+
+    /* =====================================================================
+       NUOVA PARTITA
+       ===================================================================== */
+    function openNewMatchModal() {
+      document.getElementById('nm-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('nm-opponent').value = '';
+      document.getElementById('nm-gf').value = 0;
+      document.getElementById('nm-ga').value = 0;
+      openModal('match-modal');
+    }
+
+    function createNewMatch(e) {
+      e.preventDefault();
+      const m = {
+        id: 'm_' + Date.now(),
+        date: document.getElementById('nm-date').value,
+        opponent: document.getElementById('nm-opponent').value.trim(),
+        formation: document.getElementById('nm-formation').value,
+        goalsFor: Number(document.getElementById('nm-gf').value) || 0,
+        goalsAgainst: Number(document.getElementById('nm-ga').value) || 0,
+        lineup: {},
+        ratings: {},
+        mvpId: null,
+        captainId: 'p6'
+      };
+      state.matches.unshift(m);
+      state.activeMatchId = m.id;
+      persist();
+      closeModal('match-modal');
+      switchTab('pitch');
+      toast('Nuova partita creata!');
+    }
+
+    /* =====================================================================
+       TAB 2: ROSA (CRUD & FOTO TRASPARENTI)
+       ===================================================================== */
+    function setRoleFilter(r) {
+      currentRoleFilter = r;
+      document.querySelectorAll('#role-filters .pill').forEach(b => b.classList.toggle('active', b.dataset.role === r));
+      renderRoster();
+    }
+
+    function triggerQuickPhoto(pid) {
+      quickPhotoPlayerId = pid;
+      const inp = document.getElementById('quick-photo-input');
+      inp.value = '';
+      inp.click();
+    }
+
+    function handleQuickPhotoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !quickPhotoPlayerId) return;
+      compressTransparentImage(file, dataUrl => {
+        const idx = state.players.findIndex(x => x.id === quickPhotoPlayerId);
+        if (idx > -1) {
+          state.players[idx].photo = dataUrl;
+          persist();
+          renderAll();
+          toast('Foto salvata in IndexedDB!');
+        }
+      });
+    }
+
+    function renderRoster() {
+      const list = document.getElementById('roster-list');
+      const items = currentRoleFilter === 'Tutti' ? state.players : state.players.filter(p => p.role === currentRoleFilter);
+      if (!items.length) {
+        list.innerHTML = `<div class="card muted small" style="text-align:center;">Nessun giocatore in questo ruolo.</div>`;
+        return;
+      }
+      list.innerHTML = items.map(p => {
+        const st = calcStats(p.id);
+        return `
+          <div class="roster-item">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <div class="roster-thumb">${playerFigureHTML(p, 'figure-img')}</div>
+              <div style="min-width:0;">
+                <div class="bold small" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">#${p.number} ${p.name}</div>
+                <div style="display:flex; align-items:center; gap:6px; margin-top:3px; flex-wrap:wrap;">
+                  <span class="role-badge">${p.role}</span>
+                  ${p.nickname ? `<span class="muted" style="font-size:11px;">"${p.nickname}"</span>` : ''}
+                </div>
+                <div class="muted" style="font-size:10.5px; margin-top:2px;">${st.appearances}P • ${st.goals}G • ${st.assists}A${st.mvps ? ` • ${st.mvps}★` : ''}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <button class="btn-secondary" style="padding:7px 9px;" title="Carica foto PNG" onclick="triggerQuickPhoto('${p.id}')">📷</button>
+              <button class="btn-secondary" style="padding:7px 9px;" title="Modifica" onclick="openPlayerModal('${p.id}')">✎</button>
+              <button class="btn-danger" style="padding:7px 9px;" title="Elimina" onclick="deletePlayer('${p.id}')">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderColors(selected) {
+      document.getElementById('pm-color').value = selected;
+      document.getElementById('pm-colors').innerHTML = JERSEY_COLORS.map(c =>
+        `<button type="button" class="color-dot ${c === selected ? 'selected' : ''}" style="background:${c};" onclick="renderColors('${c}')"></button>`
+      ).join('');
+    }
+
+    function updatePhotoPreview(dataUrl, color, num, role) {
+      const prev = document.getElementById('pm-preview');
+      const rem = document.getElementById('pm-clear-photo');
+      if (dataUrl) {
+        prev.innerHTML = `<img src="${dataUrl}" alt="Anteprima" />`;
+        rem.style.display = 'inline-flex';
+      } else {
+        prev.innerHTML = jerseySvg(color || '#10b981', num || '', role || '');
+        rem.style.display = 'none';
+      }
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      compressTransparentImage(file, dataUrl => {
+        document.getElementById('pm-photo').value = dataUrl;
+        updatePhotoPreview(dataUrl);
+      });
+    }
+
+    function clearPhoto() {
+      document.getElementById('pm-photo').value = '';
+      document.getElementById('pm-file').value = '';
+      updatePhotoPreview('', document.getElementById('pm-color').value, document.getElementById('pm-number').value, document.getElementById('pm-role').value);
+    }
+
+    function openPlayerModal(id = null) {
+      const p = id ? getPlayer(id) : null;
+      document.getElementById('pm-title').textContent = p ? 'Modifica Giocatore' : 'Nuovo Giocatore';
+      document.getElementById('pm-id').value = p ? p.id : '';
+      document.getElementById('pm-name').value = p ? p.name : '';
+      document.getElementById('pm-nick').value = p ? (p.nickname || '') : '';
+      document.getElementById('pm-number').value = p ? p.number : (state.players.length + 1);
+      document.getElementById('pm-role').value = p ? p.role : 'CEN';
+      document.getElementById('pm-photo').value = p ? (p.photo || '') : '';
+      renderColors(p ? (p.color || '#10b981') : '#10b981');
+      updatePhotoPreview(p ? (p.photo || '') : '', p ? p.color : '#10b981', p ? p.number : state.players.length + 1, p ? p.role : 'CEN');
+      openModal('player-modal');
+    }
+
+    function savePlayer(e) {
+      e.preventDefault();
+      const id = document.getElementById('pm-id').value;
+      const data = {
+        name: document.getElementById('pm-name').value.trim(),
+        nickname: document.getElementById('pm-nick').value.trim(),
+        number: Number(document.getElementById('pm-number').value) || 1,
+        role: document.getElementById('pm-role').value,
+        color: document.getElementById('pm-color').value,
+        photo: document.getElementById('pm-photo').value || ''
+      };
+      if (id) {
+        const idx = state.players.findIndex(x => x.id === id);
+        if (idx > -1) state.players[idx] = { ...state.players[idx], ...data };
+      } else {
+        state.players.push({ id: 'p_' + Date.now(), ...data });
+      }
+      persist();
+      closeModal('player-modal');
+      renderAll();
+      toast(id ? 'Giocatore aggiornato!' : 'Giocatore aggiunto!');
+    }
+
+    function deletePlayer(id) {
+      state.players = state.players.filter(p => p.id !== id);
+      state.matches.forEach(m => {
+        if (m.lineup) Object.keys(m.lineup).forEach(k => { if (m.lineup[k] === id) delete m.lineup[k]; });
+        if (m.mvpId === id) m.mvpId = null;
+        if (m.captainId === id) m.captainId = null;
+      });
+      persist();
+      renderAll();
+      toast('Giocatore rimosso');
+    }
+
+    /* =====================================================================
+       TAB 3: STATISTICHE (GIORNATA | STAGIONE | ARCHIVIO STAGIONI)
+       ===================================================================== */
+    function setStatsSub(sub) {
+      currentStatsSub = sub;
+      document.querySelectorAll('#stats-segmented .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+      renderStats();
+    }
+
+    function renderStats() {
+      const box = document.getElementById('stats-content');
+      if (currentStatsSub === 'giornata') {
+        if (!state.matches.length) {
+          box.innerHTML = `<div class="card muted small" style="text-align:center;">Nessuna partita salvata. Premi "Nuova Partita" per iniziare.</div>`;
+          return;
+        }
+        if (!currentStatsMatchId || !state.matches.find(x => x.id === currentStatsMatchId)) {
+          currentStatsMatchId = state.activeMatchId || state.matches[0].id;
+        }
+        const m = state.matches.find(x => x.id === currentStatsMatchId);
+        const gf = Number(m.goalsFor) || 0, ga = Number(m.goalsAgainst) || 0;
+        const res = gf > ga ? { c: 'win', t: 'Vittoria' } : (gf < ga ? { c: 'loss', t: 'Sconfitta' } : { c: 'draw', t: 'Pareggio' });
+        const mvp = m.mvpId ? getPlayer(m.mvpId) : null;
+
+        const rows = state.players.map(p => {
+          const r = (m.ratings && m.ratings[p.id]) || null;
+          if (!r || r.status === 'Panchina') return null;
+          return { p, r };
+        }).filter(Boolean).sort((a, b) => (Number(b.r.rating) || 0) - (Number(a.r.rating) || 0));
+
+        box.innerHTML = `
+          <div class="card" style="padding: 10px;">
+            <label class="label-xs">Scegli Giornata</label>
+            <select onchange="currentStatsMatchId=this.value; renderStats();">
+              ${state.matches.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${formatDate(x.date)} • vs ${x.opponent} (${x.goalsFor}-${x.goalsAgainst})</option>`).join('')}
+            </select>
+          </div>
+          <div class="card">
+            <div class="row-between" style="margin-bottom: 6px;">
+              <span class="res-tag ${res.c}">${res.t}</span>
+              <span class="muted small">${formatDate(m.date)} • Modulo ${m.formation}</span>
+            </div>
+            <div class="row-between">
+              <div class="bold" style="font-size: 17px;">Noi vs ${m.opponent}</div>
+              <div style="font-size: 22px; font-weight: 900; color: var(--accent);">${gf} - ${ga}</div>
+            </div>
+            ${mvp ? `<div style="margin-top: 8px; font-size: 12px; font-weight: 800; color: var(--gold);">★ MVP della giornata: ${mvp.name}</div>` : ''}
+          </div>
+          <div class="card" style="padding: 6px 10px; overflow-x: auto;">
+            <table class="table-clean">
+              <thead>
+                <tr><th>Giocatore</th><th>Voto</th><th>Gol</th><th>Ass.</th><th>Cart.</th></tr>
+              </thead>
+              <tbody>
+                ${rows.length ? rows.map(({ p, r }) => `
+                  <tr>
+                    <td><b>${p.nickname || p.name}</b> <span class="muted" style="font-size:10px;">(${r.status === 'Subentrato' ? 'Sub' : p.role})</span></td>
+                    <td><b style="color:${Number(r.rating) >= 6.5 ? 'var(--accent)' : (Number(r.rating) >= 5.5 ? 'var(--amber)' : 'var(--red)')};">${Number(r.rating).toFixed(1)}</b></td>
+                    <td>${r.goals || 0}</td>
+                    <td>${r.assists || 0}</td>
+                    <td>${r.card === 'yellow' ? '🟨' : (r.card === 'red' ? '🟥' : '-')}</td>
+                  </tr>
+                `).join('') : `<tr><td colspan="5" class="muted" style="text-align:center;">Nessuna presenza registrata.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      if (currentStatsSub === 'stagione') {
+        const totalMatches = state.matches.length;
+        let totGoals = 0, totAssists = 0, rSum = 0, rCnt = 0;
+        state.matches.forEach(m => {
+          Object.values(m.ratings || {}).forEach(r => {
+            if (r && (r.status === 'Titolare' || r.status === 'Subentrato')) {
+              totGoals += Number(r.goals) || 0;
+              totAssists += Number(r.assists) || 0;
+              if (Number(r.rating) > 0) { rSum += Number(r.rating); rCnt++; }
+            }
+          });
+        });
+        const teamAvg = rCnt > 0 ? (rSum / rCnt).toFixed(2) : '-';
+
+        const list = state.players.map(p => ({ p, st: calcStats(p.id) }))
+          .sort((a, b) => b.st.avgRating - a.st.avgRating);
+
+        box.innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-val">${totalMatches}</div><div class="kpi-lbl">Partite</div></div>
+            <div class="kpi-card"><div class="kpi-val">${totGoals}</div><div class="kpi-lbl">Gol Totali</div></div>
+            <div class="kpi-card"><div class="kpi-val" style="color:var(--blue);">${totAssists}</div><div class="kpi-lbl">Assist Totali</div></div>
+            <div class="kpi-card"><div class="kpi-val" style="color:var(--gold);">${teamAvg}</div><div class="kpi-lbl">Media Squadra</div></div>
+          </div>
+          <div class="card" style="padding: 6px 10px; overflow-x: auto;">
+            <table class="table-clean">
+              <thead>
+                <tr><th>Giocatore</th><th>P</th><th>Media</th><th>G</th><th>A</th><th>C</th><th>MVP</th></tr>
+              </thead>
+              <tbody>
+                ${list.map(({ p, st }) => `
+                  <tr>
+                    <td><b>${p.nickname || p.name.split(' ')[0]}</b></td>
+                    <td>${st.appearances}</td>
+                    <td><b style="color:var(--accent);">${st.avgRating > 0 ? st.avgRating.toFixed(2) : '-'}</b></td>
+                    <td>${st.goals}</td>
+                    <td>${st.assists}</td>
+                    <td>${st.cards}</td>
+                    <td>${st.mvps ? `★${st.mvps}` : 0}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      // ARCHIVIO STAGIONI
+      const snaps = state.snapshots || [];
+      box.innerHTML = `
+        <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div class="small bold">📸 Snapshot di Fine Anno</div>
+            <div class="muted" style="font-size:11px;">Congela la stagione corrente nell'Archivio Stagioni</div>
+          </div>
+          <button class="btn-primary" onclick="openSnapshotModal()">Chiudi e salva annata (Snapshot)</button>
+        </div>
+        ${!snaps.length
+          ? `<div class="card muted small" style="text-align:center;">Nessuna annata archiviata al momento.</div>`
+          : snaps.map(s => `
+            <div class="card">
+              <div class="row-between">
+                <div>
+                  <div class="bold" style="font-size:15px;">${s.label}</div>
+                  <div class="muted small">Salvata il ${formatDate(s.savedAt)} • ${s.matches.length} partite • ${s.players.length} giocatori</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn-secondary" onclick="viewSnapshot('${s.id}')">Apri</button>
+                  <button class="btn-danger" onclick="deleteSnapshot('${s.id}')">✕</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+      `;
+    }
+
+    function openSnapshotModal() {
+      document.getElementById('snap-label').value = state.seasonLabel || 'Stagione 2026/27';
+      document.getElementById('snap-reset').checked = false;
+      openModal('snapshot-modal');
+    }
+
+    function confirmSaveSnapshot() {
+      const label = document.getElementById('snap-label').value.trim() || 'Stagione Archiviata';
+      const doReset = document.getElementById('snap-reset').checked;
+      const snap = {
+        id: 'snap_' + Date.now(),
+        label,
+        savedAt: new Date().toISOString().split('T')[0],
+        players: JSON.parse(JSON.stringify(state.players)),
+        matches: JSON.parse(JSON.stringify(state.matches))
+      };
+      state.snapshots.unshift(snap);
+      if (doReset) {
+        state.matches = [];
+        state.activeMatchId = null;
+      }
+      persist();
+      closeModal('snapshot-modal');
+      renderAll();
+      toast(`Annata "${label}" salvata in archivio!`);
+    }
+
+    function viewSnapshot(id) {
+      const s = (state.snapshots || []).find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('sv-title').textContent = s.label;
+      document.getElementById('sv-date').textContent = `Snapshot sola lettura • ${formatDate(s.savedAt)} • ${s.matches.length} partite`;
+      const ranked = s.players.map(p => ({ p, st: calcStats(p.id, s.matches) }))
+        .sort((a, b) => b.st.avgRating - a.st.avgRating);
+
+      document.getElementById('sv-body').innerHTML = `
+        <div class="card" style="background:var(--bg); padding:6px 10px; overflow-x:auto;">
+          <table class="table-clean">
+            <thead>
+              <tr><th>Giocatore</th><th>P</th><th>Media</th><th>G</th><th>A</th><th>C</th><th>MVP</th></tr>
+            </thead>
+            <tbody>
+              ${ranked.map(({ p, st }) => `
+                <tr>
+                  <td><b>#${p.number} ${p.name}</b></td>
+                  <td>${st.appearances}</td>
+                  <td><b style="color:var(--accent);">${st.avgRating > 0 ? st.avgRating.toFixed(2) : '-'}</b></td>
+                  <td>${st.goals}</td>
+                  <td>${st.assists}</td>
+                  <td>${st.cards}</td>
+                  <td>${st.mvps ? `★${st.mvps}` : 0}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      openModal('snapshot-view-modal');
+    }
+
+    function deleteSnapshot(id) {
+      state.snapshots = (state.snapshots || []).filter(x => x.id !== id);
+      persist();
+      renderStats();
+      toast('Snapshot eliminato');
+    }
+
+    /* =====================================================================
+       TAB 4: CLASSIFICHE GENERALI
+       ===================================================================== */
+    function setLbTab(tab) {
+      currentLbTab = tab;
+      document.querySelectorAll('#lb-filters .pill').forEach(b => b.classList.toggle('active', b.dataset.lb === tab));
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const enriched = state.players.map(p => ({ ...p, st: calcStats(p.id) }));
+      enriched.sort((a, b) => b.st[currentLbTab] - a.st[currentLbTab]);
+      const fmt = v => currentLbTab === 'avgRating' ? (v > 0 ? v.toFixed(2) : '-') : v;
+      const maxVal = Math.max(1, enriched[0]?.st[currentLbTab] || 1);
+
+      const podiumOrder = [
+        { item: enriched[1], rank: 2, cls: 'r2' },
+        { item: enriched[0], rank: 1, cls: 'r1' },
+        { item: enriched[2], rank: 3, cls: 'r3' }
+      ];
+
+      document.getElementById('podium').innerHTML = podiumOrder.map(x => {
+        if (!x.item) return '<div></div>';
+        const p = x.item;
+        return `
+          <div class="podium-col">
+            <div class="bench-thumb" style="width:48px; height:52px; margin-bottom:4px;">${playerFigureHTML(p, 'figure-img')}</div>
+            <div style="font-size:11px; font-weight:800; margin-bottom:4px; max-width:90px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.nickname || p.name.split(' ')[0]}</div>
+            <div class="podium-box ${x.cls}">
+              <span class="muted" style="font-size:10px; font-weight:900;">#${x.rank}</span>
+              <span style="font-size:18px; font-weight:900;">${fmt(p.st[currentLbTab])}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('lb-list').innerHTML = enriched.map((p, idx) => {
+        const val = p.st[currentLbTab];
+        const pct = Math.min(100, (val / maxVal) * 100);
+        return `
+          <div class="lb-row">
+            <span style="width:18px; text-align:center; font-size:12px; font-weight:900; color:${idx === 0 ? 'var(--gold)' : 'var(--muted)'};">${idx + 1}</span>
+            <div class="bench-thumb" style="width:36px; height:40px; flex-shrink:0;">${playerFigureHTML(p, 'figure-img')}</div>
+            <div style="flex:1; min-width:0;">
+              <div class="row-between">
+                <span class="small bold" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">#${p.number} ${p.name} <span class="muted" style="font-weight:600;">(${p.role})</span></span>
+                <span class="small bold" style="color:var(--accent);">${fmt(val)}</span>
+              </div>
+              <div class="muted" style="font-size:10px; margin-top:2px;">
+                ${p.st.appearances}P • ${p.st.goals}G • ${p.st.assists}A • ${p.st.cards}C • ${p.st.mvps}★
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =====================================================================
+       BACKUP & RIPRISTINO COMPLETO (.JSON)
+       ===================================================================== */
+    function exportBackup() {
+      try {
+        const json = JSON.stringify(state);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `calcettomanager-backup-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast('Backup esportato con successo!');
+      } catch (err) {
+        toast('Errore durante il backup');
+      }
+    }
+
+    function importBackup(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !Array.isArray(parsed.players) || !Array.isArray(parsed.matches)) {
+            toast('File di backup non valido');
+            return;
+          }
+          if (!Array.isArray(parsed.snapshots)) parsed.snapshots = [];
+          state = parsed;
+          persist();
+          renderAll();
+          toast('Backup ripristinato con successo!');
+        } catch (err) {
+          toast('Impossibile leggere il file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function renderAll() {
+      renderPitch();
+      renderRoster();
+      renderStats();
+      renderLeaderboard();
+    }
+
+    // Primo render immediato + sincronizzazione asincrona con IndexedDB
+    renderAll();
+    idbGet(STORAGE_KEY).then(saved => {
+      if (saved && Array.isArray(saved.players) && Array.isArray(saved.matches)) {
+        if (!Array.isArray(saved.snapshots)) saved.snapshots = [];
+        state = saved;
+        ramFallback = saved;
+        renderAll();
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>
