@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pontardeto</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0e14" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Pontardeto" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="apple-touch-icon" sizes="180x180" href="pontardeto-180.png" />
+    <link rel="manifest" href="pontardeto.webmanifest" />
+    <style>
+      html, body, #root { height: 100%; }
+      body { margin: 0; overflow: hidden; overscroll-behavior: none; background: #0b0e14; }
+      #root { display: flex; }
+      /* Dalla schermata Home, con la barra di stato trasparente, il 100% di iOS è troppo corto. */
+      @media (display-mode: standalone) { html, body, #root { height: 100vh; } }
+      noscript { color: #f8fafc; font-family: system-ui; padding: 24px; }
+    </style>
+  <link rel="icon" href="/Fantacalcio/pontardeto/favicon.ico"/><link rel="preload" href="/Fantacalcio/pontardeto/_expo/static/css/native-tabs.module-78b0f59737571f455720970791a36bdd.css" as="style">
+<link rel="stylesheet" href="/Fantacalcio/pontardeto/_expo/static/css/native-tabs.module-78b0f59737571f455720970791a36bdd.css"></head>
+  <body>
+    <noscript>Per usare l'app serve JavaScript attivo.</noscript>
+    <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+    </script>
+  <script src="/Fantacalcio/pontardeto/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/__common-15276753faac20f48792c6ea17b5df64.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/entry-83c488fefff0aea05ccb914fc6266ef9.js" defer></script>
+</body>
+</html>

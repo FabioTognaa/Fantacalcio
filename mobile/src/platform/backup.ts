@@ -2,14 +2,18 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
-import { today } from '@/domain/format';
+import { backupName } from '@/domain/format';
+
+/** `sconosciuto`: il sistema non dice se il file è stato salvato davvero. */
+export type ShareResult = 'salvato' | 'annullato' | 'sconosciuto';
 
 /** Apre il foglio di condivisione di sistema con il file di backup. */
-export async function shareBackup(json: string): Promise<void> {
-  const file = new File(Paths.cache, `calcettomanager-backup-${today()}.json`);
+export async function shareBackup(json: string): Promise<ShareResult> {
+  const file = new File(Paths.cache, backupName());
   file.create({ overwrite: true });
   file.writeSync(json);
   await shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' });
+  return 'sconosciuto';
 }
 
 /** Contenuto del file scelto, o `null` se annullato. */

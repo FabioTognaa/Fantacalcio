@@ -1,6 +1,8 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AssignSheet } from '@/components/AssignSheet';
+import { BackupReminder } from '@/components/Backup';
+import { InstallHint } from '@/components/InstallHint';
 import { MatchSheet } from '@/components/MatchSheet';
 import { Pitch } from '@/components/Pitch';
 import { PlayerFigure } from '@/components/PlayerFigure';
@@ -29,11 +31,13 @@ export default function PitchScreen() {
   return (
     <>
       <Screen
-        title="CalcettoManager"
+        title="Pontardeto"
         subtitle={state.seasonLabel}
         action={
           <Button title="+ Partita" variant="primary" onPress={() => matchSheet.show(null)} />
         }>
+        <InstallHint />
+        <BackupReminder />
         {!match ? (
           <Card>
             <Empty>Nessuna partita. Tocca “+ Partita” per iniziare.</Empty>
@@ -179,7 +183,7 @@ export default function PitchScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 8 },
-  formation: { width: 96 },
+  formation: { width: 104 },
   edit: { paddingHorizontal: 0 },
   center: { textAlign: 'center' },
   score: { flexDirection: 'row', justifyContent: 'space-around', gap: 10 },

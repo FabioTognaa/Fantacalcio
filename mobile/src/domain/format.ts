@@ -21,3 +21,5 @@ export const formatRating = (value: number) => (value ? value.toFixed(1) : 's.v.
 export function clampRating(value: number): number {
   return Math.round(Math.min(10, Math.max(1, value || 6)) * 10) / 10;
 }
+
+export const backupName = () => `pontardeto-backup-${today()}.json`;

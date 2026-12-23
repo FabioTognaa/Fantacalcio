@@ -1,49 +1,19 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { BackupCard } from '@/components/Backup';
 import { PlayerFigure } from '@/components/PlayerFigure';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { useSheet } from '@/components/Sheet';
 import { colors } from '@/components/theme';
-import { Button, Card, Empty, Label, Pills, Screen, tick, Txt } from '@/components/ui';
-import { parseState, ROLES } from '@/domain/state';
+import { Button, Card, Empty, Pills, Screen, tick, Txt } from '@/components/ui';
+import { ROLES } from '@/domain/state';
 import { playerStats } from '@/domain/stats';
 import type { Player, Role } from '@/domain/types';
-import { pickBackup, shareBackup } from '@/platform/backup';
-import { confirm } from '@/platform/confirm';
-import { getState, update, useAppState } from '@/store/store';
-import { toast } from '@/store/toast';
+import { useAppState } from '@/store/store';
 
 type Filter = Role | 'Tutti';
 const FILTERS = (['Tutti', ...ROLES] as Filter[]).map((value) => ({ value, label: value }));
-
-async function exportBackup() {
-  try {
-    await shareBackup(JSON.stringify(getState()));
-  } catch {
-    toast('Errore durante il backup');
-  }
-}
-
-async function importBackup() {
-  try {
-    const json = await pickBackup();
-    if (json === null) return;
-    const next = parseState(json);
-    if (!next) return toast('File di backup non valido');
-    confirm(
-      'Ripristinare il backup?',
-      `Contiene ${next.players.length} giocatori e ${next.matches.length} partite. Sostituisce tutti i dati attuali.`,
-      'Ripristina',
-      () => {
-        update(() => next);
-        toast('Backup ripristinato!');
-      },
-    );
-  } catch {
-    toast('Impossibile leggere il file');
-  }
-}
 
 export default function RosterScreen() {
   const { players, matches } = useAppState();
@@ -104,16 +74,7 @@ export default function RosterScreen() {
           );
         })}
 
-        <Card>
-          <Label>Backup</Label>
-          <Txt size={13} color={colors.muted}>
-            Foto, rosa, giornate e archivio in un file .json, compatibile con la versione web.
-          </Txt>
-          <View style={styles.row}>
-            <Button title="Esporta" style={styles.flex} onPress={exportBackup} />
-            <Button title="Importa" style={styles.flex} onPress={importBackup} />
-          </View>
-        </Card>
+        <BackupCard />
       </Screen>
       <PlayerSheet
         key={editor.session}
@@ -128,7 +89,6 @@ export default function RosterScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { flexDirection: 'row', gap: 8 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pressed: { opacity: 0.7 },
 });

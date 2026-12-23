@@ -1,4 +1,5 @@
 import * as a from '@/domain/actions';
+import { backupStatus, isRealChange, parseBackupInfo } from '@/domain/backup';
 import { FORMATIONS } from '@/domain/formations';
 import { createDefaultState, parseState } from '@/domain/state';
 import { playerStats, teamTotals } from '@/domain/stats';
@@ -124,4 +125,25 @@ test('backup: andata e ritorno, file web vecchi e file non validi', () => {
   expect(old).toMatchObject({ snapshots: [], activeMatchId: 'm' });
   expect(old!.matches[0].ratings).toEqual({});
   for (const bad of ['', '{', 'null', '[]', '{"players":[]}']) expect(parseState(bad)).toBeNull();
+});
+
+test('promemoria: pagelle complete e conteggio delle modifiche', () => {
+  expect(a.isFullyRated(match())).toBe(true);
+  const { p1, ...rest } = match().ratings;
+  expect(a.isFullyRated({ ...match(), ratings: { ...rest, p1: { ...p1, rating: 0 } } })).toBe(
+    false,
+  );
+  expect(a.isFullyRated({ ...match(), ratings: {} })).toBe(false);
+  expect(isRealChange(base, { ...base, activeMatchId: null })).toBe(false);
+  expect(isRealChange(base, a.deleteMatch(base, 'm1'))).toBe(true);
+});
+
+test('lo stato del backup sta accanto ai dati senza entrarci', () => {
+  const backup = { at: '2026-12-23T12:00:00.000Z', changes: 2 };
+  const json = JSON.stringify({ ...base, backup });
+  expect(parseBackupInfo(json)).toEqual(backup);
+  expect(parseState(json)).not.toHaveProperty('backup');
+  expect(parseBackupInfo(JSON.stringify(base))).toEqual({ at: null, changes: 0 });
+  expect(parseBackupInfo('rotto')).toEqual({ at: null, changes: 0 });
+  expect(backupStatus(backup)).toBe('2 modifiche da mettere al sicuro (ultimo backup 23/12/2026).');
 });

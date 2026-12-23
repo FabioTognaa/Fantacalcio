@@ -197,3 +197,9 @@ export const deleteSnapshot = (s: AppState, id: string): AppState => ({
   ...s,
   snapshots: s.snapshots.filter((x) => x.id !== id),
 });
+
+/** Vero quando tutti quelli che hanno giocato hanno un voto. */
+export function isFullyRated(m: Match): boolean {
+  const played = Object.values(m.ratings).filter((r) => r.status !== 'Panchina');
+  return played.length > 0 && played.every((r) => r.rating > 0);
+}

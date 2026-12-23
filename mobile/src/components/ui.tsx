@@ -225,10 +225,8 @@ export function Screen({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  // Nell'anteprima web la barra delle schede sta in alto, sopra il contenuto.
-  const top = Platform.OS === 'web' ? 72 : insets.top;
   return (
-    <View style={[styles.screen, { paddingTop: top }]}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Image source={logo} style={styles.logo} contentFit="contain" />
         <View style={styles.flex}>
