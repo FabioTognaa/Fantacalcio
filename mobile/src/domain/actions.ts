@@ -3,7 +3,7 @@ import { today } from './format';
 import type { AppState, Match, Player, Rating, Status } from './types';
 
 export const NEW_RATING: Rating = {
-  rating: 6,
+  rating: 0,
   goals: 0,
   assists: 0,
   card: 'none',

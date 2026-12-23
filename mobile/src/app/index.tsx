@@ -11,7 +11,7 @@ import { colors } from '@/components/theme';
 import { Button, Card, Empty, Label, Screen, Stepper, tick, Txt } from '@/components/ui';
 import * as actions from '@/domain/actions';
 import { FORMATION_OPTIONS, type Slot } from '@/domain/formations';
-import { formatDate, shortName } from '@/domain/format';
+import { formatDate, formatRating, shortName } from '@/domain/format';
 import type { Match, Player } from '@/domain/types';
 import { update, useAppState } from '@/store/store';
 
@@ -117,7 +117,7 @@ export default function PitchScreen() {
                   {bench.map((p) => {
                     const r = match.ratings[p.id];
                     const entered = r?.status === 'Subentrato';
-                    const info = entered ? r.rating.toFixed(1) : p.role;
+                    const info = entered ? formatRating(r.rating) : p.role;
                     return (
                       <Pressable
                         key={p.id}

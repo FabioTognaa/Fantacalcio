@@ -5,7 +5,7 @@ import { PlayerFigure } from '@/components/PlayerFigure';
 import { colors } from '@/components/theme';
 import { Card, Empty, Pills, Screen, Txt } from '@/components/ui';
 import { shortName } from '@/domain/format';
-import { ranking, type StatKey } from '@/domain/stats';
+import { MIN_APPEARANCES, ranking, type StatKey } from '@/domain/stats';
 import { useAppState } from '@/store/store';
 
 const STATS: { value: StatKey; label: string }[] = [
@@ -41,7 +41,11 @@ export default function LeaderboardScreen() {
       )}
       {rows.length > 0 && best === 0 && (
         <Card>
-          <Empty>Ancora nessun dato per questa classifica.</Empty>
+          <Empty>
+            {stat === 'avgRating'
+              ? `La media voto compare dopo ${MIN_APPEARANCES} presenze con almeno un voto.`
+              : 'Ancora nessun dato per questa classifica.'}
+          </Empty>
         </Card>
       )}
       {best > 0 && (
@@ -85,7 +89,7 @@ export default function LeaderboardScreen() {
                 weight="900"
                 color={i === 0 ? colors.gold : colors.muted}
                 style={styles.rank}>
-                {i + 1}
+                {stats[stat] ? i + 1 : '–'}
               </Txt>
               <PlayerFigure player={player} height={40} />
               <View style={styles.flex}>

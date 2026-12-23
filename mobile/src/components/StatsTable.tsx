@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { shortName } from '@/domain/format';
-import { ranking } from '@/domain/stats';
+import { MIN_APPEARANCES, ranking } from '@/domain/stats';
 import type { Match, Player } from '@/domain/types';
 
 import { colors } from './theme';
@@ -60,7 +60,7 @@ export function StatsTable({ players, matches }: { players: Player[]; matches: M
         <Row
           key={player.id}
           widths={WIDTHS}
-          label={`${player.name}: ${stats.appearances} presenze, media ${stats.avgRating.toFixed(2)}, ${stats.goals} gol, ${stats.assists} assist, ${stats.cards} cartellini, ${stats.mvps} volte MVP`}
+          label={`${player.name}: ${stats.appearances} presenze, media ${stats.avgRating ? stats.avgRating.toFixed(2) : 'non disponibile'}, ${stats.goals} gol, ${stats.assists} assist, ${stats.cards} cartellini, ${stats.mvps} volte MVP`}
           cells={[
             shortName(player),
             stats.appearances,
@@ -81,7 +81,8 @@ export function StatsTable({ players, matches }: { players: Player[]; matches: M
         />
       ))}
       <Txt size={11} color={colors.muted} style={styles.legend}>
-        P presenze • G gol • A assist • C cartellini
+        P presenze • G gol • A assist • C cartellini{'\n'}Media voto da {MIN_APPEARANCES} presenze
+        in su
       </Txt>
     </View>
   );

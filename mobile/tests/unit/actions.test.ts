@@ -92,8 +92,28 @@ test('numero di maglia libero, gol assegnati e stagione successiva', () => {
 
 test('statistiche: chi resta in panchina non conta', () => {
   expect(playerStats('p2', base.matches).appearances).toBe(0);
-  expect(playerStats('p12', base.matches)).toMatchObject({ goals: 2, mvps: 1, avgRating: 8.4 });
+  expect(playerStats('p12', base.matches)).toMatchObject({ goals: 2, mvps: 1 });
   expect(teamTotals(base.matches)).toMatchObject({ goals: 3, assists: 3 });
+});
+
+test('chi viene schierato è senza voto e non entra nella media di squadra', () => {
+  const s = a.assignPlayer(a.removeFromSlot(base, 'GK'), 'GK', 'p2');
+  const fresh = { ...s, matches: [{ ...match(s), ratings: {} }] };
+  const next = a.assignPlayer(fresh, 'GK', 'p2');
+  expect(match(next).ratings.p2).toMatchObject({ rating: 0, status: 'Titolare' });
+  expect(teamTotals(next.matches).average).toBe(0);
+  expect(parseState(JSON.stringify(next))!.matches[0].ratings.p2.rating).toBe(0);
+});
+
+test('la media voto parte da due presenze e ignora i senza voto', () => {
+  const m = match();
+  const vote = (rating: number) => ({
+    ...m,
+    ratings: { p12: { ...m.ratings.p12, rating } },
+  });
+  expect(playerStats('p12', [vote(8)]).avgRating).toBe(0);
+  expect(playerStats('p12', [vote(8), vote(6)]).avgRating).toBe(7);
+  expect(playerStats('p12', [vote(8), vote(0)])).toMatchObject({ appearances: 2, avgRating: 8 });
 });
 
 test('backup: andata e ritorno, file web vecchi e file non validi', () => {

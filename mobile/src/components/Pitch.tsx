@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { slotsFor, type Slot } from '@/domain/formations';
-import { shortName } from '@/domain/format';
+import { formatRating, shortName } from '@/domain/format';
 import type { Match, Player } from '@/domain/types';
 
 import { PlayerFigure } from './PlayerFigure';
@@ -95,7 +95,7 @@ function Spot({
   }
 
   const r = match.ratings[player.id];
-  const rating = r?.rating || 6;
+  const rating = r?.rating ?? 0;
   const isMvp = match.mvpId === player.id;
   const isCaptain = match.captainId === player.id;
   const events = [
@@ -109,7 +109,11 @@ function Spot({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[player.name, `voto ${rating.toFixed(1)}`, ...events].join(', ')}
+      accessibilityLabel={[
+        player.name,
+        rating ? `voto ${formatRating(rating)}` : 'senza voto',
+        ...events,
+      ].join(', ')}
       onPress={onPress}
       style={({ pressed }) => [styles.spot, position, pressed && styles.pressed]}>
       <View style={styles.figure}>
@@ -117,7 +121,7 @@ function Spot({
         <View
           style={[styles.rating, { backgroundColor: isMvp ? colors.gold : ratingColor(rating) }]}>
           <Txt maxFontSizeMultiplier={1.2} size={11} weight="900" color="#0b0e14">
-            {rating.toFixed(1)}
+            {formatRating(rating)}
           </Txt>
         </View>
         <View style={styles.badges}>

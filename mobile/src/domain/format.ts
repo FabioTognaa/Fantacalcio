@@ -15,6 +15,9 @@ export function formatDate(key: string): string {
 
 export const shortName = (p: Player) => p.nickname || p.name.split(' ')[0];
 
+/** Voto da mostrare: "s.v." se il giocatore non è stato valutato. */
+export const formatRating = (value: number) => (value ? value.toFixed(1) : 's.v.');
+
 export function clampRating(value: number): number {
   return Math.round(Math.min(10, Math.max(1, value || 6)) * 10) / 10;
 }

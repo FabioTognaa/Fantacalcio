@@ -11,7 +11,7 @@ import { Row, StatsTable } from '@/components/StatsTable';
 import { colors, ratingColor } from '@/components/theme';
 import { Button, Card, Empty, Pills, Screen, Txt } from '@/components/ui';
 import { activeMatch, deleteSnapshot } from '@/domain/actions';
-import { formatDate, shortName } from '@/domain/format';
+import { formatDate, formatRating, shortName } from '@/domain/format';
 import { teamTotals } from '@/domain/stats';
 import type { AppState, Snapshot } from '@/domain/types';
 import { confirm } from '@/platform/confirm';
@@ -126,7 +126,7 @@ function MatchDay({ state }: { state: AppState }) {
               <Row
                 key={p.id}
                 widths={MATCH_WIDTHS}
-                label={`${p.name}: voto ${r.rating.toFixed(1)}, ${r.goals} gol, ${r.assists} assist${r.card === 'none' ? '' : r.card === 'yellow' ? ', ammonito' : ', espulso'}`}
+                label={`${p.name}: voto ${formatRating(r.rating)}, ${r.goals} gol, ${r.assists} assist${r.card === 'none' ? '' : r.card === 'yellow' ? ', ammonito' : ', espulso'}`}
                 cells={[
                   <Txt key="n" size={13} weight="800" numberOfLines={1} style={styles.flex}>
                     {shortName(p)}{' '}
@@ -135,7 +135,7 @@ function MatchDay({ state }: { state: AppState }) {
                     </Txt>
                   </Txt>,
                   <Txt key="v" size={13} weight="900" color={ratingColor(r.rating)}>
-                    {r.rating.toFixed(1)}
+                    {formatRating(r.rating)}
                   </Txt>,
                   r.goals,
                   r.assists,

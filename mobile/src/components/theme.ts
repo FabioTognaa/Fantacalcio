@@ -18,6 +18,7 @@ export const colors = {
 
 /** Colore del voto: stesse soglie ovunque. */
 export function ratingColor(value: number): string {
+  if (!value) return colors.muted;
   if (value >= 7) return colors.accent;
   if (value >= 6.3) return colors.blue;
   if (value >= 5.5) return colors.amber;

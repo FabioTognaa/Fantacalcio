@@ -14,6 +14,7 @@ export interface Player {
 }
 
 export interface Rating {
+  /** Da 1 a 10; 0 = senza voto, non entra nelle medie. */
   rating: number;
   goals: number;
   assists: number;

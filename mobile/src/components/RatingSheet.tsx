@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import * as actions from '@/domain/actions';
-import { clampRating } from '@/domain/format';
+import { clampRating, formatRating } from '@/domain/format';
 import type { AppState, Card as CardType, Match, Player } from '@/domain/types';
 import { update } from '@/store/store';
 import { toast } from '@/store/toast';
@@ -38,27 +38,31 @@ export function RatingSheet({
 }) {
   const saved = match.ratings[player.id];
   const [draft, setDraft] = useState({ ...actions.NEW_RATING, ...saved });
-  const [ratingText, setRatingText] = useState((draft.rating || 6).toFixed(1));
+  const [ratingText, setRatingText] = useState(draft.rating ? formatRating(draft.rating) : '');
   const [entered, setEntered] = useState(saved?.status === 'Subentrato');
   const [mvp, setMvp] = useState(match.mvpId === player.id);
   const [captain, setCaptain] = useState(match.captainId === player.id);
 
+  /** 0 = senza voto. */
   const setRating = (value: number) => {
-    const rating = clampRating(value);
+    const rating = value && clampRating(value);
     setDraft((d) => ({ ...d, rating }));
-    setRatingText(rating.toFixed(1));
+    setRatingText(rating ? formatRating(rating) : '');
   };
   const typeRating = (value: string) => {
     setRatingText(value);
     const n = parseFloat(value.replace(',', '.'));
-    if (!Number.isNaN(n)) setDraft((d) => ({ ...d, rating: clampRating(n) }));
+    if (!value.trim()) setDraft((d) => ({ ...d, rating: 0 }));
+    else if (!Number.isNaN(n)) setDraft((d) => ({ ...d, rating: clampRating(n) }));
   };
+  // Dal "senza voto" il primo tocco su + o − parte dalla sufficienza.
+  const stepRating = (delta: number) => setRating(draft.rating ? draft.rating + delta : 6);
   const step = (key: 'goals' | 'assists') => (delta: number) =>
     setDraft((d) => ({ ...d, [key]: Math.max(0, d[key] + delta) }));
 
   const withDraft = (s: AppState) => {
     const status = slot ? 'Titolare' : entered ? 'Subentrato' : 'Panchina';
-    const rating = { ...draft, rating: clampRating(draft.rating), status } as const;
+    const rating = { ...draft, status } as const;
     return actions.saveRating(s, player.id, rating, { mvp, captain });
   };
   const save = () => {
@@ -90,38 +94,32 @@ export function RatingSheet({
       leading={<PlayerFigure player={player} height={50} />}>
       <Field label="Voto (1.0 - 10.0)">
         <View style={styles.rating}>
-          <StepButton
-            sign="−"
-            label="Voto, diminuisci"
-            onPress={() => setRating(draft.rating - 0.1)}
-          />
+          <StepButton sign="−" label="Voto, diminuisci" onPress={() => stepRating(-0.1)} />
           <Input
             accessibilityLabel="Voto"
             value={ratingText}
+            placeholder="s.v."
             onChangeText={typeRating}
             onBlur={() => setRating(draft.rating)}
             keyboardType="decimal-pad"
             selectTextOnFocus
             style={[styles.ratingInput, { color }]}
           />
-          <StepButton
-            sign="+"
-            label="Voto, aumenta"
-            onPress={() => setRating(draft.rating + 0.1)}
-          />
+          <StepButton sign="+" label="Voto, aumenta" onPress={() => stepRating(0.1)} />
         </View>
         <Slider
           accessibilityLabel="Voto"
           minimumValue={1}
           maximumValue={10}
           step={0.1}
-          value={draft.rating}
+          value={draft.rating || 6}
           onValueChange={setRating}
           minimumTrackTintColor={color}
           maximumTrackTintColor={colors.control}
           thumbTintColor={color}
           style={styles.slider}
         />
+        {draft.rating > 0 && <Button title="Togli voto" onPress={() => setRating(0)} />}
       </Field>
 
       <View style={styles.row}>

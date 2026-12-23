@@ -6,8 +6,12 @@ export interface PlayerStats {
   assists: number;
   mvps: number;
   cards: number;
+  /** 0 finché il giocatore non ha `MIN_APPEARANCES` presenze (o nessun voto). */
   avgRating: number;
 }
+
+/** Presenze minime per avere una media voto. */
+export const MIN_APPEARANCES = 2;
 
 export type StatKey = keyof PlayerStats;
 
@@ -28,7 +32,8 @@ export function playerStats(playerId: string, matches: Match[]): PlayerStats {
       rated++;
     }
   }
-  return { ...st, avgRating: rated ? sum / rated : 0 };
+  const hasAverage = rated > 0 && st.appearances >= MIN_APPEARANCES;
+  return { ...st, avgRating: hasAverage ? sum / rated : 0 };
 }
 
 export function ranking(players: Player[], matches: Match[], key: StatKey) {
