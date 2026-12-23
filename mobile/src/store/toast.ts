@@ -14,7 +14,8 @@ export function toast(text: string) {
   clearTimeout(timer);
   set(text);
   AccessibilityInfo.announceForAccessibility(text);
-  timer = setTimeout(() => set(null), 2200);
+  // I messaggi lunghi restano il tempo di leggerli.
+  timer = setTimeout(() => set(null), Math.max(2200, text.length * 80));
 }
 
 function subscribe(listener: () => void) {

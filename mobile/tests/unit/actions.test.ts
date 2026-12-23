@@ -2,7 +2,8 @@ import * as a from '@/domain/actions';
 import { backupStatus, isRealChange, parseBackupInfo } from '@/domain/backup';
 import { FORMATIONS } from '@/domain/formations';
 import { createDefaultState, parseState } from '@/domain/state';
-import { playerStats, teamTotals } from '@/domain/stats';
+import { parseRating, shortName } from '@/domain/format';
+import { playerStats, ranking, rankOf, teamTotals } from '@/domain/stats';
 
 const base = createDefaultState();
 const match = (s = base) => a.activeMatch(s)!;
@@ -146,4 +147,64 @@ test('lo stato del backup sta accanto ai dati senza entrarci', () => {
   expect(parseBackupInfo(JSON.stringify(base))).toEqual({ at: null, changes: 0 });
   expect(parseBackupInfo('rotto')).toEqual({ at: null, changes: 0 });
   expect(backupStatus(backup)).toBe('2 modifiche da mettere al sicuro (ultimo backup 23/12/2026).');
+});
+
+test('un giocatore eliminato non lascia gol, voti o MVP nei totali', () => {
+  const s = a.deletePlayer(base, 'p12');
+  expect(match(s)).toMatchObject({ mvpId: null });
+  expect(match(s).ratings.p12).toBeUndefined();
+  expect(a.assignedGoals(match(s))).toBe(1);
+  // I vecchi backup possono contenere ancora quei voti.
+  const old = { ...base, players: base.players.filter((p) => p.id !== 'p12') };
+  expect(parseState(JSON.stringify(old))!.matches[0]).toMatchObject({ mvpId: null });
+  expect(a.assignedGoals(parseState(JSON.stringify(old))!.matches[0])).toBe(1);
+});
+
+test('chi esce dal campo non resta MVP', () => {
+  expect(match(a.removeFromSlot(base, 'ST')).mvpId).toBeNull();
+  expect(match(a.swapInSlot(base, 'ST', 'p2')).mvpId).toBeNull();
+  expect(match(a.swapInSlot(base, 'ST', 'p9')).mvpId).toBe('p12');
+  const bench = { ...a.NEW_RATING, status: 'Panchina' as const };
+  expect(match(a.saveRating(base, 'p2', bench, { mvp: true, captain: false })).mvpId).toBe('p12');
+});
+
+test('riprende la formazione della partita precedente senza i voti', () => {
+  const data = { opponent: 'X', formation: '4-3-3', goalsFor: 0, goalsAgainst: 0 };
+  const s = a.createMatch(base, { ...data, date: '2099-01-01' });
+  const source = a.lineupSource(s)!;
+  expect(source.id).toBe('m1');
+  const next = a.copyLineup(s, source);
+  expect(match(next)).toMatchObject({ formation: '4-2-3-1', lineup: match().lineup, mvpId: null });
+  expect(match(next).ratings.p12).toMatchObject({ rating: 0, goals: 0, status: 'Titolare' });
+  expect(a.lineupSource(next)).toBeNull();
+  expect(a.benchedBy(match(next), '1-2-1')).toBe(6);
+  expect(a.benchedBy(match(next), '4-4-2')).toBe(0);
+});
+
+test('voto scritto a mano', () => {
+  expect(['7,5', '75', '6', '0', '100', 'x', '0.4'].map(parseRating)).toEqual([
+    7.5,
+    7.5,
+    6,
+    0,
+    10,
+    null,
+    1,
+  ]);
+});
+
+test('gol di squadra dal risultato e pari merito in classifica', () => {
+  expect(teamTotals([{ ...match(), ratings: {} }]).goals).toBe(3);
+  const rows = ranking(base.players, base.matches, 'assists');
+  expect(rows.slice(0, 4).map((_, i) => rankOf(rows, i, 'assists'))).toEqual([1, 1, 1, 4]);
+});
+
+test('due omonimi si distinguono dall’iniziale del cognome', () => {
+  const [a1, a2] = base.players;
+  const roster = [
+    { ...a1, name: 'Luca Ferri', nickname: '' },
+    { ...a2, name: 'Luca De Santis', nickname: '' },
+  ];
+  expect(roster.map((p) => shortName(p, roster))).toEqual(['Luca F.', 'Luca D.']);
+  expect(shortName(a1, base.players)).toBe('Toretto');
 });

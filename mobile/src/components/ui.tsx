@@ -170,6 +170,44 @@ export function StepButton({
   );
 }
 
+/** Interruttore: si tocca tutta la riga. */
+export function Toggle({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      aria-checked={value}
+      onPress={() => {
+        tick();
+        onChange(!value);
+      }}
+      style={styles.toggle}>
+      <View style={styles.flex}>
+        <Txt weight="700">{label}</Txt>
+        {hint && !value ? (
+          <Txt size={12} color={colors.muted}>
+            {hint}
+          </Txt>
+        ) : null}
+      </View>
+      <View style={[styles.track, value && styles.trackOn]}>
+        <View style={styles.thumb} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** Scelta singola a pillole: scorrevole, oppure a capo dentro i form. */
 export function Pills<T extends string>({
   options,
@@ -187,8 +225,8 @@ export function Pills<T extends string>({
     return (
       <Pressable
         key={o.value}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
+        accessibilityRole="radio"
+        aria-checked={selected}
         onPress={() => {
           tick();
           onChange(o.value);
@@ -200,10 +238,16 @@ export function Pills<T extends string>({
       </Pressable>
     );
   });
-  if (wrap) return <View style={styles.pillsWrap}>{pills}</View>;
+  if (wrap)
+    return (
+      <View accessibilityRole="radiogroup" style={styles.pillsWrap}>
+        {pills}
+      </View>
+    );
   return (
     <ScrollView
       horizontal
+      accessibilityRole="radiogroup"
       showsHorizontalScrollIndicator={false}
       style={styles.pillsScroll}
       contentContainerStyle={styles.pills}>
@@ -226,9 +270,15 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <View
+      style={[
+        styles.screen,
+        { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
+      ]}>
       <View style={styles.header}>
-        <Image source={logo} style={styles.logo} contentFit="contain" />
+        <View aria-hidden>
+          <Image source={logo} style={styles.logo} contentFit="contain" />
+        </View>
         <View style={styles.flex}>
           <Txt
             size={21}
@@ -319,6 +369,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  track: {
+    width: 50,
+    height: 30,
+    padding: 3,
+    borderRadius: 15,
+    backgroundColor: colors.control,
+  },
+  trackOn: { backgroundColor: colors.accent, alignItems: 'flex-end' },
+  thumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff' },
   pillsScroll: { flexGrow: 0 },
   pills: { gap: 6 },
   pillsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

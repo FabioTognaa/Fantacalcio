@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 
 import type { Player } from '@/domain/types';
@@ -10,12 +11,14 @@ export function PlayerFigure({ player, height }: { player: Figure; height: numbe
   const width = Math.round(height * 0.9);
   if (player.photo) {
     return (
-      <Image
-        source={player.photo}
-        style={{ width, height }}
-        contentFit="contain"
-        contentPosition="bottom"
-      />
+      <View aria-hidden>
+        <Image
+          source={player.photo}
+          style={{ width, height }}
+          contentFit="contain"
+          contentPosition="bottom"
+        />
+      </View>
     );
   }
   return (

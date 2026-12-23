@@ -45,3 +45,6 @@ yarn-error.*
 *.ipa
 /build
 /Payload
+
+# schermate della prova su emulatore
+/schermate

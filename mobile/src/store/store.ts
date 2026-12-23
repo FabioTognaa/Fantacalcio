@@ -18,18 +18,22 @@ import { toast } from './toast';
 
 const SAVE_DELAY = 300;
 
-/** `stale`: le modifiche risalgono a prima di quest'apertura dell'app. */
-type Info = BackupInfo & { stale: boolean };
+type Info = BackupInfo & {
+  /** Le modifiche risalgono a prima di quest'apertura dell'app. */
+  stale: boolean;
+  /** L'ultimo salvataggio non è riuscito: i dati sono solo in memoria. */
+  failed: boolean;
+};
 
 let state = createDefaultState();
-let info: Info = { at: null, changes: 0, stale: false };
+let info: Info = { at: null, changes: 0, stale: false, failed: false };
 let loading: true | false | 'errore' = true;
 let timer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<() => void>();
 const notifyAll = () => listeners.forEach((notify) => notify());
 
 const setInfo = (next: BackupInfo) => {
-  info = { ...next, stale: next.changes > 0 };
+  info = { ...next, stale: next.changes > 0, failed: false };
 };
 
 function load() {
@@ -62,11 +66,17 @@ async function flush() {
   if (!timer) return;
   clearTimeout(timer);
   timer = null;
+  let failed = false;
   try {
     const { at, changes } = info;
     await writeSaved(JSON.stringify({ ...state, backup: { at, changes } }));
   } catch {
-    toast('Salvataggio non riuscito: controlla lo spazio libero');
+    if (!info.failed) toast('Salvataggio non riuscito: controlla lo spazio libero');
+    failed = true;
+  }
+  if (failed !== info.failed) {
+    info = { ...info, failed };
+    notifyAll();
   }
 }
 

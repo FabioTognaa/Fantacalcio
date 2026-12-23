@@ -91,6 +91,16 @@ export function BackupCard() {
 export function BackupReminder() {
   const match = actions.activeMatch(useAppState());
   const info = useBackupInfo();
+  if (info.failed) {
+    return (
+      <Card style={[styles.reminder, styles.failed]}>
+        <Txt size={13} weight="700" style={styles.flex}>
+          Il telefono non riesce a salvare: chiudendo l’app perdi le ultime modifiche.
+        </Txt>
+        <Button title="Salva backup" variant="primary" onPress={exportBackup} />
+      </Card>
+    );
+  }
   if (!info.changes || !(info.stale || (match && actions.isFullyRated(match)))) return null;
   return (
     <Card style={styles.reminder}>
@@ -106,4 +116,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 8 },
   reminder: { flexDirection: 'row', alignItems: 'center', borderColor: colors.amber },
+  failed: { borderColor: colors.red },
 });

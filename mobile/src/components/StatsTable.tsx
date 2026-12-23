@@ -62,7 +62,7 @@ export function StatsTable({ players, matches }: { players: Player[]; matches: M
           widths={WIDTHS}
           label={`${player.name}: ${stats.appearances} presenze, media ${stats.avgRating ? stats.avgRating.toFixed(2) : 'non disponibile'}, ${stats.goals} gol, ${stats.assists} assist, ${stats.cards} cartellini, ${stats.mvps} volte MVP`}
           cells={[
-            shortName(player),
+            shortName(player, players),
             stats.appearances,
             <Txt
               key="avg"

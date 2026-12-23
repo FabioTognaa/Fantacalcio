@@ -44,6 +44,7 @@ export function Pitch({
             player={player}
             match={match}
             size={spot}
+            name={player && shortName(player, players)}
             onPress={() => {
               tick();
               onSlot(slot, player);
@@ -60,12 +61,14 @@ function Spot({
   player,
   match,
   size,
+  name,
   onPress,
 }: {
   slot: Slot;
   player: Player | null;
   match: Match;
   size: number;
+  name: string | null;
   onPress: () => void;
 }) {
   const position = {
@@ -135,11 +138,11 @@ function Spot({
         weight="800"
         numberOfLines={1}
         style={styles.shadow}>
-        {shortName(player)}
+        {name}
       </Txt>
       <View style={styles.events}>
-        {r?.goals ? <EventPill text={`⚽${r.goals}`} color="#15803d" /> : null}
-        {r?.assists ? <EventPill text={`👟${r.assists}`} color="#0369a1" /> : null}
+        {r?.goals ? <EventPill text={`⚽${r.goals}`} /> : null}
+        {r?.assists ? <EventPill text={`👟${r.assists}`} /> : null}
         {r && r.card !== 'none' ? <CardIcon card={r.card} /> : null}
       </View>
     </Pressable>
@@ -154,8 +157,8 @@ const Badge = ({ text }: { text: string }) => (
   </View>
 );
 
-const EventPill = ({ text, color }: { text: string; color: string }) => (
-  <View style={[styles.event, { backgroundColor: color }]}>
+const EventPill = ({ text }: { text: string }) => (
+  <View style={styles.event}>
     <Txt maxFontSizeMultiplier={1} size={11} weight="900" color="#fff">
       {text}
     </Txt>
@@ -164,6 +167,7 @@ const EventPill = ({ text, color }: { text: string; color: string }) => (
 
 export const CardIcon = ({ card }: { card: 'yellow' | 'red' }) => (
   <View
+    accessibilityRole="image"
     accessibilityLabel={card === 'yellow' ? 'Ammonito' : 'Espulso'}
     style={[styles.card, { backgroundColor: card === 'yellow' ? colors.gold : colors.red }]}
   />
@@ -233,6 +237,11 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(11,14,20,0.85)',
   },
   events: { flexDirection: 'row', alignItems: 'center', gap: 1, minHeight: 17, marginTop: 2 },
-  event: { borderRadius: 999, paddingHorizontal: 1, paddingVertical: 1 },
+  event: {
+    borderRadius: 999,
+    paddingHorizontal: 2,
+    paddingVertical: 1,
+    backgroundColor: 'rgba(11,14,20,0.8)',
+  },
   card: { width: 10, height: 14, borderRadius: 2, borderWidth: 1, borderColor: 'rgba(0,0,0,0.75)' },
 });

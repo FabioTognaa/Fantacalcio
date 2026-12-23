@@ -54,7 +54,9 @@ export default function RootLayout() {
             name={t.name}
             options={{
               title: t.title,
-              tabBarIcon: ({ color }) => <MaterialIcons name={t.icon} size={24} color={color as string} />,
+              tabBarIcon: ({ color }) => (
+                <MaterialIcons name={t.icon} size={24} color={color as string} />
+              ),
             }}
           />
         ))}

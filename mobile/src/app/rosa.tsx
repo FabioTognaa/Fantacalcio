@@ -52,7 +52,7 @@ export default function RosterScreen() {
               <Card style={styles.item}>
                 <PlayerFigure player={p} height={54} />
                 <View style={styles.flex}>
-                  <Txt size={15} weight="800" numberOfLines={1}>
+                  <Txt size={15} weight="800" numberOfLines={2}>
                     #{p.number} {p.name}
                   </Txt>
                   <Txt size={12} numberOfLines={1} color={colors.muted}>

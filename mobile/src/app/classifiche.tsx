@@ -5,7 +5,7 @@ import { PlayerFigure } from '@/components/PlayerFigure';
 import { colors } from '@/components/theme';
 import { Card, Empty, Pills, Screen, Txt } from '@/components/ui';
 import { shortName } from '@/domain/format';
-import { MIN_APPEARANCES, ranking, type StatKey } from '@/domain/stats';
+import { MIN_APPEARANCES, ranking, rankOf, type StatKey } from '@/domain/stats';
 import { useAppState } from '@/store/store';
 
 const STATS: { value: StatKey; label: string }[] = [
@@ -17,10 +17,12 @@ const STATS: { value: StatKey; label: string }[] = [
   { value: 'mvps', label: 'MVP' },
 ];
 
-const PODIUM = [
-  { rank: 2, height: 80, color: '148,163,184' },
-  { rank: 1, height: 104, color: '250,204,21' },
-  { rank: 3, height: 66, color: '217,119,6' },
+/** Ordine sul podio: secondo, primo, terzo. */
+const PODIUM = [1, 0, 2];
+const STEPS = [
+  { height: 104, color: '250,204,21' },
+  { height: 80, color: '148,163,184' },
+  { height: 66, color: '217,119,6' },
 ];
 
 export default function LeaderboardScreen() {
@@ -50,14 +52,16 @@ export default function LeaderboardScreen() {
       )}
       {best > 0 && (
         <View style={styles.podium}>
-          {PODIUM.map(({ rank, height, color }) => {
-            const row = rows[rank - 1];
-            if (!row?.stats[stat]) return <View key={rank} style={styles.column} />;
+          {PODIUM.map((index) => {
+            const row = rows[index];
+            if (!row?.stats[stat]) return <View key={index} style={styles.column} />;
+            const rank = rankOf(rows, index, stat);
+            const { height, color } = STEPS[rank - 1];
             return (
-              <View key={rank} style={styles.column}>
+              <View key={index} style={styles.column}>
                 <PlayerFigure player={row.player} height={54} />
                 <Txt size={12} weight="800" numberOfLines={1}>
-                  {shortName(row.player)}
+                  {shortName(row.player, players)}
                 </Txt>
                 <View
                   style={[
@@ -87,14 +91,14 @@ export default function LeaderboardScreen() {
               <Txt
                 size={13}
                 weight="900"
-                color={i === 0 ? colors.gold : colors.muted}
+                color={rankOf(rows, i, stat) === 1 ? colors.gold : colors.muted}
                 style={styles.rank}>
-                {stats[stat] ? i + 1 : '–'}
+                {stats[stat] ? rankOf(rows, i, stat) : '–'}
               </Txt>
               <PlayerFigure player={player} height={40} />
               <View style={styles.flex}>
                 <View style={styles.between}>
-                  <Txt size={13} weight="800" numberOfLines={1} style={styles.flex}>
+                  <Txt size={13} weight="800" numberOfLines={2} style={styles.flex}>
                     #{player.number} {player.name}
                   </Txt>
                   <Txt size={14} weight="900" color={colors.accent}>

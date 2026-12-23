@@ -1,5 +1,5 @@
 import { slotsFor } from './formations';
-import { today } from './format';
+import { clampCount, today } from './format';
 import type { AppState, Match, Player, Rating, Status } from './types';
 
 export const NEW_RATING: Rating = {
@@ -22,6 +22,11 @@ function updateActive(s: AppState, change: (m: Match) => Match): AppState {
   return { ...s, matches: s.matches.map((m) => (m === current ? change(m) : m)) };
 }
 
+/** Chi non ha giocato non può essere il migliore in campo. */
+const withoutMvp = (m: Match, playerId: string) => ({
+  mvpId: m.mvpId === playerId ? null : m.mvpId,
+});
+
 function withStatus(m: Match, playerId: string, status: Status): Match['ratings'] {
   const existing = m.ratings[playerId];
   if (!existing && status === 'Panchina') return m.ratings;
@@ -39,7 +44,7 @@ export const adjustScore = (
   s: AppState,
   field: 'goalsFor' | 'goalsAgainst',
   delta: number,
-): AppState => updateActive(s, (m) => ({ ...m, [field]: Math.max(0, m[field] + delta) }));
+): AppState => updateActive(s, (m) => ({ ...m, [field]: clampCount(m[field] + delta) }));
 
 /**
  * Cambia modulo senza perdere titolari: chi ha uno slot che esiste anche nel nuovo
@@ -64,10 +69,37 @@ export function changeFormation(s: AppState, formation: string): AppState {
     const next = { ...m, formation, lineup };
     for (const { slot } of waiting) {
       next.ratings = withStatus(next, m.lineup[slot], 'Panchina');
+      Object.assign(next, withoutMvp(next, m.lineup[slot]));
     }
     return next;
   });
 }
+
+/** Quanti titolari finirebbero in panchina passando a `formation`. */
+export function benchedBy(m: Match, formation: string): number {
+  return Math.max(0, onPitchIds(m).size - slotsFor(formation).length);
+}
+
+/** Partita più recente, diversa da quella aperta, da cui si può riprendere la formazione. */
+export const lineupSource = (s: AppState): Match | null => {
+  const current = activeMatch(s);
+  if (!current || onPitchIds(current).size) return null;
+  const others = s.matches.filter((m) => m !== current && onPitchIds(m).size > 0);
+  return others.find((m) => m.date <= current.date) ?? others[0] ?? null;
+};
+
+/** Riprende modulo e titolari di un'altra partita; voti ed eventi restano vuoti. */
+export const copyLineup = (s: AppState, from: Match): AppState =>
+  updateActive(s, (m) => {
+    const lineup = Object.fromEntries(
+      slotsFor(from.formation).flatMap(({ slot }) =>
+        from.lineup[slot] ? [[slot, from.lineup[slot]]] : [],
+      ),
+    );
+    const next = { ...m, formation: from.formation, lineup };
+    for (const id of Object.values(lineup)) next.ratings = withStatus(next, id, 'Titolare');
+    return next;
+  });
 
 export const assignPlayer = (s: AppState, slot: string, playerId: string): AppState =>
   updateActive(s, (m) => ({
@@ -79,7 +111,9 @@ export const assignPlayer = (s: AppState, slot: string, playerId: string): AppSt
 export const removeFromSlot = (s: AppState, slot: string): AppState =>
   updateActive(s, (m) => {
     const { [slot]: playerId, ...lineup } = m.lineup;
-    return playerId ? { ...m, lineup, ratings: withStatus(m, playerId, 'Panchina') } : m;
+    return playerId
+      ? { ...m, lineup, ...withoutMvp(m, playerId), ratings: withStatus(m, playerId, 'Panchina') }
+      : m;
   });
 
 /** Mette `playerId` nello slot; se era già in campo i due si scambiano di posto. */
@@ -91,7 +125,10 @@ export const swapInSlot = (s: AppState, slot: string, playerId: string): AppStat
     const next = { ...m, lineup, ratings: withStatus(m, playerId, 'Titolare') };
     if (!previous || previous === playerId) return next;
     if (otherSlot) lineup[otherSlot] = previous;
-    else next.ratings = withStatus(next, previous, 'Panchina');
+    else {
+      next.ratings = withStatus(next, previous, 'Panchina');
+      Object.assign(next, withoutMvp(next, previous));
+    }
     return next;
   });
 
@@ -107,7 +144,7 @@ export const saveRating = (
     return {
       ...m,
       ratings: { ...m.ratings, [playerId]: rating },
-      mvpId: holder(m.mvpId, flags.mvp),
+      mvpId: holder(m.mvpId, flags.mvp && rating.status !== 'Panchina'),
       captainId: holder(m.captainId, flags.captain),
     };
   });
@@ -121,7 +158,8 @@ const byDate = (matches: Match[]) => [...matches].sort((a, b) => b.date.localeCo
 
 export function createMatch(s: AppState, data: MatchData): AppState {
   // Il capitano resta quello dell'ultima partita, se è ancora in rosa.
-  const captain = s.matches[0] ? s.matches[0].captainId : 'p6';
+  const last = s.matches[0] ?? s.snapshots[0]?.matches[0];
+  const captain = last ? last.captainId : 'p6';
   const match: Match = {
     ...data,
     id: newId('m'),
@@ -171,6 +209,7 @@ export const deletePlayer = (s: AppState, id: string): AppState => ({
   matches: s.matches.map((m) => ({
     ...m,
     lineup: Object.fromEntries(Object.entries(m.lineup).filter(([, pid]) => pid !== id)),
+    ratings: Object.fromEntries(Object.entries(m.ratings).filter(([pid]) => pid !== id)),
     mvpId: m.mvpId === id ? null : m.mvpId,
     captainId: m.captainId === id ? null : m.captainId,
   })),

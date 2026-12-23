@@ -5,12 +5,15 @@ import { useToast } from '@/store/toast';
 
 import { Txt } from './ui';
 
-export function Toast() {
+/** Sopra la barra delle schede; nei fogli in alto, per non coprire i pulsanti di salvataggio. */
+export function Toast({ inSheet }: { inSheet?: boolean }) {
   const message = useToast();
   const insets = useSafeAreaInsets();
   if (!message) return null;
   return (
-    <View pointerEvents="none" style={[styles.box, { top: insets.top + 64 }]}>
+    <View
+      pointerEvents="none"
+      style={[styles.box, inSheet ? { top: insets.top + 8 } : { bottom: insets.bottom + 92 }]}>
       <Txt size={13} weight="700" color="#d1fae5">
         {message}
       </Txt>

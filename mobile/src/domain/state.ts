@@ -1,3 +1,4 @@
+import { DEFAULT_FORMATION, FORMATIONS } from './formations';
 import { today } from './format';
 import type { AppState, Card, Match, Player, Rating, Role, Snapshot, Status } from './types';
 
@@ -90,7 +91,7 @@ function toPlayer(raw: Raw): Player {
 
 function toRating(raw: Raw): Rating {
   return {
-    rating: Number(raw.rating) || 0,
+    rating: Math.min(10, Math.max(0, Number(raw.rating) || 0)),
     goals: count(raw.goals),
     assists: count(raw.assists),
     card: oneOf<Card>(raw.card, ['none', 'yellow', 'red'], 'none'),
@@ -98,25 +99,32 @@ function toRating(raw: Raw): Rating {
   };
 }
 
-function toMatch(raw: Raw): Match {
+/** `ids`: giocatori in rosa. I voti di chi è stato eliminato falserebbero totali e avvisi. */
+function toMatch(raw: Raw, ids: Set<string>): Match {
   const lineup = isObject(raw.lineup) ? raw.lineup : {};
   const ratings = isObject(raw.ratings) ? raw.ratings : {};
   return {
     id: String(raw.id),
     date: text(raw.date),
     opponent: text(raw.opponent),
-    formation: text(raw.formation, '4-3-3'),
+    formation: oneOf(raw.formation, Object.keys(FORMATIONS), DEFAULT_FORMATION),
     goalsFor: count(raw.goalsFor),
     goalsAgainst: count(raw.goalsAgainst),
-    mvpId: text(raw.mvpId) || null,
-    captainId: text(raw.captainId) || null,
+    mvpId: ids.has(text(raw.mvpId)) ? text(raw.mvpId) : null,
+    captainId: ids.has(text(raw.captainId)) ? text(raw.captainId) : null,
     lineup: Object.fromEntries(
-      Object.entries(lineup).filter((e): e is [string, string] => typeof e[1] === 'string'),
+      Object.entries(lineup).filter((e): e is [string, string] => ids.has(text(e[1]))),
     ),
     ratings: Object.fromEntries(
-      Object.entries(ratings).flatMap(([id, r]) => (isObject(r) ? [[id, toRating(r)]] : [])),
+      Object.entries(ratings).flatMap(([id, r]) => (isObject(r) && ids.has(id) ? [[id, toRating(r)]] : [])),
     ),
   };
+}
+
+function toRoster(raw: Raw): { players: Player[]; matches: Match[] } {
+  const players = records(raw.players).map(toPlayer);
+  const ids = new Set(players.map((p) => p.id));
+  return { players, matches: records(raw.matches).map((m) => toMatch(m, ids)) };
 }
 
 const records = (v: unknown) =>
@@ -131,19 +139,18 @@ export function parseState(json: string): AppState | null {
     return null;
   }
   if (!isObject(raw) || !Array.isArray(raw.players) || !Array.isArray(raw.matches)) return null;
-  const matches = records(raw.matches).map(toMatch);
+  const { players, matches } = toRoster(raw);
   const active = text(raw.activeMatchId);
   return {
     seasonLabel: text(raw.seasonLabel) || DEFAULT_SEASON,
-    players: records(raw.players).map(toPlayer),
+    players,
     matches,
     snapshots: records(raw.snapshots).map(
       (s): Snapshot => ({
         id: String(s.id),
         label: text(s.label, 'Stagione archiviata'),
         savedAt: text(s.savedAt),
-        players: records(s.players).map(toPlayer),
-        matches: records(s.matches).map(toMatch),
+        ...toRoster(s),
       }),
     ),
     activeMatchId: matches.some((m) => m.id === active) ? active : (matches[0]?.id ?? null),

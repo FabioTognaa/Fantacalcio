@@ -10,7 +10,7 @@ import { useSheet } from '@/components/Sheet';
 import { Row, StatsTable } from '@/components/StatsTable';
 import { colors, ratingColor } from '@/components/theme';
 import { Button, Card, Empty, Pills, Screen, Txt } from '@/components/ui';
-import { activeMatch, deleteSnapshot } from '@/domain/actions';
+import { activeMatch, deleteSnapshot, selectMatch } from '@/domain/actions';
 import { formatDate, formatRating, shortName } from '@/domain/format';
 import { teamTotals } from '@/domain/stats';
 import type { AppState, Snapshot } from '@/domain/types';
@@ -53,8 +53,7 @@ export default function StatsScreen() {
 }
 
 function MatchDay({ state }: { state: AppState }) {
-  const [chosen, setChosen] = useState<string | null>(null);
-  const match = state.matches.find((m) => m.id === chosen) ?? activeMatch(state);
+  const match = activeMatch(state);
   if (!match) {
     return (
       <Card>
@@ -76,7 +75,7 @@ function MatchDay({ state }: { state: AppState }) {
       const r = match.ratings[p.id];
       return r && r.status !== 'Panchina' ? [{ p, r }] : [];
     })
-    .sort((a, b) => b.r.rating - a.r.rating);
+    .sort((a, b) => b.r.rating - a.r.rating || a.p.name.localeCompare(b.p.name));
 
   return (
     <>
@@ -87,7 +86,7 @@ function MatchDay({ state }: { state: AppState }) {
           value: m.id,
           label: `${formatDate(m.date)} • vs ${m.opponent} (${m.goalsFor}-${m.goalsAgainst})`,
         }))}
-        onChange={setChosen}
+        onChange={(id) => update((s) => selectMatch(s, id))}
       />
       <Card>
         <View style={styles.between}>
@@ -99,10 +98,10 @@ function MatchDay({ state }: { state: AppState }) {
           </Txt>
         </View>
         <View style={styles.between}>
-          <Txt size={17} weight="800" numberOfLines={1} style={styles.flex}>
+          <Txt size={17} weight="800" numberOfLines={2} style={styles.flex}>
             Noi vs {match.opponent}
           </Txt>
-          <Txt size={24} weight="900" color={colors.accent}>
+          <Txt size={24} weight="900" color={result.color}>
             {match.goalsFor} - {match.goalsAgainst}
           </Txt>
         </View>
@@ -129,7 +128,7 @@ function MatchDay({ state }: { state: AppState }) {
                 label={`${p.name}: voto ${formatRating(r.rating)}, ${r.goals} gol, ${r.assists} assist${r.card === 'none' ? '' : r.card === 'yellow' ? ', ammonito' : ', espulso'}`}
                 cells={[
                   <Txt key="n" size={13} weight="800" numberOfLines={1} style={styles.flex}>
-                    {shortName(p)}{' '}
+                    {shortName(p, state.players)}{' '}
                     <Txt size={11} color={colors.muted}>
                       {r.status === 'Subentrato' ? 'Sub' : p.role}
                     </Txt>
@@ -154,8 +153,8 @@ function Season({ state }: { state: AppState }) {
   const totals = teamTotals(state.matches);
   const kpis = [
     { label: 'Partite', value: totals.matches, color: colors.accent },
-    { label: 'Gol totali', value: totals.goals, color: colors.accent },
-    { label: 'Assist totali', value: totals.assists, color: colors.blue },
+    { label: 'Gol fatti', value: totals.goals, color: colors.accent },
+    { label: 'Assist', value: totals.assists, color: colors.blue },
     {
       label: 'Media squadra',
       value: totals.average ? totals.average.toFixed(2) : '-',
@@ -198,7 +197,9 @@ function Archive({ state }: { state: AppState }) {
         <Button
           title="Chiudi e salva annata"
           variant="primary"
-          onPress={() => archive.show(true)}
+          onPress={() =>
+            state.matches.length ? archive.show(true) : toast('Non ci sono partite da archiviare')
+          }
         />
       </Card>
       {state.snapshots.length === 0 && (

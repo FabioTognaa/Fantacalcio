@@ -15,13 +15,30 @@ import * as actions from '@/domain/actions';
 import { FORMATION_OPTIONS, type Slot } from '@/domain/formations';
 import { formatDate, formatRating, shortName } from '@/domain/format';
 import type { Match, Player } from '@/domain/types';
+import { confirm } from '@/platform/confirm';
 import { update, useAppState } from '@/store/store';
+import { toast } from '@/store/toast';
+
+function askFormation(match: Match, formation: string) {
+  const change = () => update((s) => actions.changeFormation(s, formation));
+  const benched = actions.benchedBy(match, formation);
+  if (!benched) return change();
+  confirm(
+    `Passare al ${formation}?`,
+    benched === 1
+      ? 'Un titolare va in panchina.'
+      : `${benched} titolari vanno in panchina e tornando indietro andranno rimessi in campo a mano.`,
+    'Cambia modulo',
+    change,
+  );
+}
 
 export default function PitchScreen() {
   const state = useAppState();
   const match = actions.activeMatch(state);
   const matchSheet = useSheet<Match | null>();
   const assigned = match ? actions.assignedGoals(match) : 0;
+  const source = actions.lineupSource(state);
   const rating = useSheet<{ player: Player; slot: string | null }>();
   const assign = useSheet<Slot>();
 
@@ -62,7 +79,7 @@ export default function PitchScreen() {
                   style={styles.formation}
                   value={match.formation}
                   options={FORMATION_OPTIONS}
-                  onChange={(f) => update((s) => actions.changeFormation(s, f))}
+                  onChange={(f) => askFormation(match, f)}
                 />
                 <Button
                   title="✎"
@@ -101,6 +118,16 @@ export default function PitchScreen() {
               )}
             </Card>
 
+            {source && (
+              <Button
+                title={`Riprendi la formazione vs ${source.opponent}`}
+                onPress={() => {
+                  update((s) => actions.copyLineup(s, source));
+                  toast('Formazione ripresa: controlla i titolari');
+                }}
+              />
+            )}
+
             <Pitch
               match={match}
               players={state.players}
@@ -134,7 +161,7 @@ export default function PitchScreen() {
                         style={[styles.benchCard, entered && styles.entered]}>
                         <PlayerFigure player={p} height={46} />
                         <Txt size={11} weight="800" numberOfLines={1}>
-                          {shortName(p)}
+                          {shortName(p, state.players)}
                         </Txt>
                         <Txt size={11} weight="800" color={entered ? colors.accent : colors.muted}>
                           {info}
@@ -183,7 +210,7 @@ export default function PitchScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 8 },
-  formation: { width: 104 },
+  formation: { width: 98 },
   edit: { paddingHorizontal: 0 },
   center: { textAlign: 'center' },
   score: { flexDirection: 'row', justifyContent: 'space-around', gap: 10 },

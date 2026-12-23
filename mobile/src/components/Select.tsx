@@ -15,7 +15,7 @@ export function Select({
   style,
 }: {
   title: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; hint?: string }[];
   value: string | null;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -45,8 +45,8 @@ export function Select({
           return (
             <Pressable
               key={o.value}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityRole="radio"
+              aria-checked={selected}
               onPress={() => {
                 tick();
                 setOpen(false);
@@ -56,6 +56,11 @@ export function Select({
               <Txt size={15} weight="700" color={selected ? colors.accent : colors.text}>
                 {o.label}
               </Txt>
+              {o.hint ? (
+                <Txt size={12} color={colors.muted}>
+                  {o.hint}
+                </Txt>
+              ) : null}
             </Pressable>
           );
         })}
@@ -69,8 +74,8 @@ const styles = StyleSheet.create({
     minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
+    gap: 6,
+    paddingHorizontal: 10,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.control,
@@ -81,6 +86,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,

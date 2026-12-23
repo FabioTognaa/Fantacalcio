@@ -57,7 +57,10 @@ export function PlayerSheet({
   };
 
   const save = () => {
-    if (noName || !draft.number) return setTried(true);
+    if (noName || !draft.number) {
+      setTried(true);
+      return toast(noName ? 'Manca il nome del giocatore' : 'Manca il numero di maglia');
+    }
     const data = { ...draft, name: draft.name.trim(), nickname: draft.nickname.trim() };
     update((s) => savePlayer(s, data, player?.id));
     onClose();
@@ -97,6 +100,7 @@ export function PlayerSheet({
           onChangeText={(name) => set({ name })}
           placeholder="Es. Marco Rossi"
           autoCapitalize="words"
+          maxLength={50}
         />
       </Field>
       <View style={styles.row}>
@@ -107,6 +111,7 @@ export function PlayerSheet({
               value={draft.nickname}
               onChangeText={(nickname) => set({ nickname })}
               placeholder="Es. Bomber"
+              maxLength={24}
             />
           </Field>
         </View>
@@ -135,13 +140,13 @@ export function PlayerSheet({
         <Pills wrap options={ROLE_OPTIONS} value={draft.role} onChange={(role) => set({ role })} />
       </Field>
       <Field label="Colore maglia">
-        <View style={styles.colors}>
+        <View accessibilityRole="radiogroup" style={styles.colors}>
           {JERSEY_COLORS.map((color, i) => (
             <Pressable
               key={color}
-              accessibilityRole="button"
+              accessibilityRole="radio"
               accessibilityLabel={`Maglia ${COLOR_NAMES[i]}`}
-              accessibilityState={{ selected: color === draft.color }}
+              aria-checked={color === draft.color}
               onPress={() => {
                 tick();
                 set({ color });

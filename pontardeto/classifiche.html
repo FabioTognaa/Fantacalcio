@@ -18,6 +18,16 @@
       #root { display: flex; }
       /* Dalla schermata Home, con la barra di stato trasparente, il 100% di iOS è troppo corto. */
       @media (display-mode: standalone) { html, body, #root { height: 100vh; } }
+      /* Si comporta come un'app: niente selezione o menu tenendo premuto. */
+      body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+      input { -webkit-user-select: text; user-select: text; }
+      .voto { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; }
+      /* Si trascina solo il pomello: scorrere il foglio passando sulla pista non cambia il voto. */
+      .voto { pointer-events: none; }
+      .voto::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--pista); }
+      .voto::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; border: 3px solid #0b0e14; background: var(--colore); }
+      .voto::-moz-range-track { height: 6px; border-radius: 3px; background: var(--pista); }
+      .voto::-moz-range-thumb { pointer-events: auto; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #0b0e14; background: var(--colore); }
       noscript { color: #f8fafc; font-family: system-ui; padding: 24px; }
     </style>
   <link rel="icon" href="/Fantacalcio/pontardeto/favicon.ico"/><link rel="preload" href="/Fantacalcio/pontardeto/_expo/static/css/native-tabs.module-78b0f59737571f455720970791a36bdd.css" as="style">
@@ -28,6 +38,6 @@
     <script>
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
     </script>
-  <script src="/Fantacalcio/pontardeto/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/__common-15276753faac20f48792c6ea17b5df64.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/entry-83c488fefff0aea05ccb914fc6266ef9.js" defer></script>
+  <script src="/Fantacalcio/pontardeto/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/__common-c4e50dfa7e425c78b6cf6f10651e8054.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/entry-5dc11dd9143caa8b48afc675679315d2.js" defer></script>
 </body>
 </html>

@@ -33,8 +33,13 @@ export function playerStats(playerId: string, matches: Match[]): PlayerStats {
     }
   }
   const hasAverage = rated > 0 && st.appearances >= MIN_APPEARANCES;
-  return { ...st, avgRating: hasAverage ? sum / rated : 0 };
+  // Due decimali come a schermo: due medie che si leggono uguali sono un pari merito.
+  return { ...st, avgRating: hasAverage ? Math.round((sum / rated) * 100) / 100 : 0 };
 }
+
+/** Posizione in classifica: a pari valore, pari posizione. */
+export const rankOf = (rows: ReturnType<typeof ranking>, index: number, key: StatKey): number =>
+  rows.findIndex((r) => r.stats[key] === rows[index].stats[key]) + 1;
 
 export function ranking(players: Player[], matches: Match[], key: StatKey) {
   return players
@@ -54,9 +59,10 @@ export function teamTotals(matches: Match[]) {
   let sum = 0;
   let rated = 0;
   for (const m of matches) {
+    // Dal risultato: comprende autogol e partite senza pagelle.
+    goals += m.goalsFor;
     for (const r of Object.values(m.ratings)) {
       if (r.status === 'Panchina') continue;
-      goals += r.goals;
       assists += r.assists;
       if (r.rating > 0) {
         sum += r.rating;

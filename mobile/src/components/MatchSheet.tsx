@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { createMatch, deleteMatch, editMatch } from '@/domain/actions';
 import { DEFAULT_FORMATION, FORMATION_OPTIONS } from '@/domain/formations';
-import { today } from '@/domain/format';
+import { clampCount, today } from '@/domain/format';
 import type { Match } from '@/domain/types';
 import { confirm } from '@/platform/confirm';
 import { update } from '@/store/store';
@@ -31,12 +31,14 @@ export function MatchSheet({
   const [formation, setFormation] = useState(DEFAULT_FORMATION);
   const [goalsFor, setGoalsFor] = useState(0);
   const [goalsAgainst, setGoalsAgainst] = useState(0);
-  const stepper = (set: typeof setGoalsFor) => (delta: number) =>
-    set((v) => Math.max(0, v + delta));
+  const stepper = (set: typeof setGoalsFor) => (delta: number) => set((v) => clampCount(v + delta));
 
   const save = () => {
     const name = opponent.trim();
-    if (!name) return setMissing(true);
+    if (!name) {
+      setMissing(true);
+      return toast('Manca il nome dell’avversario');
+    }
     if (match) {
       update((s) => editMatch(s, match.id, { date, opponent: name }));
       onClose();
@@ -81,6 +83,7 @@ export function MatchSheet({
           onChangeText={setOpponent}
           placeholder="Es. Atletico Bar Sport"
           returnKeyType="done"
+          maxLength={50}
         />
       </Field>
       <Field label="Data">

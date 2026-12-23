@@ -1,5 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { confirm } from '@/platform/confirm';
@@ -63,7 +71,16 @@ export function Sheet({
           accessible={false}
           importantForAccessibility="no"
         />
-        <View accessibilityViewIsModal style={[styles.sheet, { marginTop: insets.top + 24 }]}>
+        <View
+          accessibilityViewIsModal
+          ref={(node) => {
+            // Sul web Modal non accetta un nome accessibile: lo si mette sul suo elemento.
+            const el = node as unknown as Element | null;
+            if (Platform.OS === 'web') {
+              el?.closest('[aria-modal]')?.setAttribute('aria-label', title);
+            }
+          }}
+          style={[styles.sheet, { marginTop: insets.top + 24 }]}>
           <View style={styles.header}>
             {leading}
             <View style={styles.flex}>
@@ -86,7 +103,7 @@ export function Sheet({
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
-      {open && <Toast />}
+      {open && <Toast inSheet />}
     </Modal>
   );
 }
