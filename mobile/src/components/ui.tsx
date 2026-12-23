@@ -53,7 +53,9 @@ export function Button({
   variant?: Variant;
   style?: StyleProp<ViewStyle>;
 }) {
-  const color = { primary: colors.onAccent, secondary: colors.text, danger: colors.redSoft }[variant];
+  const color = { primary: colors.onAccent, secondary: colors.text, danger: colors.redSoft }[
+    variant
+  ];
   return (
     <Pressable
       accessibilityRole="button"
@@ -70,9 +72,13 @@ export function Button({
   );
 }
 
-export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
-  <View style={[styles.card, style]}>{children}</View>
-);
+export const Card = ({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) => <View style={[styles.card, style]}>{children}</View>;
 
 export const Empty = ({ children }: { children: string }) => (
   <Txt size={13} color={colors.muted} style={styles.empty}>
@@ -89,11 +95,29 @@ export const Input = (props: TextInputProps) => (
   />
 );
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({
+  label,
+  error,
+  hint,
+  children,
+}: {
+  label: string;
+  error?: string | false;
+  hint?: string | false;
+  children: ReactNode;
+}) {
   return (
     <View style={styles.field}>
       <Label>{label}</Label>
       {children}
+      {error || hint ? (
+        <Txt
+          size={12}
+          color={error ? colors.redSoft : colors.muted}
+          accessibilityLiveRegion="polite">
+          {error || hint}
+        </Txt>
+      ) : null}
     </View>
   );
 }
@@ -133,7 +157,7 @@ export function StepButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={6}
+      hitSlop={4}
       onPress={() => {
         tick();
         onPress();
@@ -208,7 +232,13 @@ export function Screen({
       <View style={styles.header}>
         <Image source={logo} style={styles.logo} contentFit="contain" />
         <View style={styles.flex}>
-          <Txt size={21} weight="900" accessibilityRole="header" numberOfLines={1}>
+          <Txt
+            size={21}
+            weight="900"
+            accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}>
             {title}
           </Txt>
           <Txt size={12} color={colors.muted} numberOfLines={1}>
@@ -236,6 +266,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
+    minHeight: 65,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -245,6 +276,7 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   button: {
     minHeight: 44,
+    minWidth: 44,
     borderRadius: 12,
     borderCurve: 'continuous',
     paddingHorizontal: 14,
@@ -270,18 +302,18 @@ const styles = StyleSheet.create({
     minHeight: 46,
     backgroundColor: colors.bg,
     color: colors.text,
-    borderColor: colors.border,
+    borderColor: colors.control,
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 12,
     fontSize: 16,
     fontWeight: '600',
   },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   stepValue: { minWidth: 26, textAlign: 'center', fontVariant: ['tabular-nums'] },
   stepButton: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
@@ -293,7 +325,7 @@ const styles = StyleSheet.create({
   pills: { gap: 6 },
   pillsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: {
-    minHeight: 38,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 14,
     borderRadius: 999,

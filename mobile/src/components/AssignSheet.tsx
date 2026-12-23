@@ -34,7 +34,13 @@ export function AssignSheet({
       onClose={onClose}
       title="Schiera giocatore"
       subtitle={`Ruolo consigliato: ${slot.role}`}>
-      {available.length === 0 && <Empty>Tutti i giocatori della rosa sono già in campo.</Empty>}
+      {available.length === 0 && (
+        <Empty>
+          {players.length
+            ? 'Tutti i giocatori della rosa sono già in campo.'
+            : 'La rosa è vuota: aggiungi i giocatori dalla scheda Rosa.'}
+        </Empty>
+      )}
       {available.map((p) => (
         <Pressable
           key={p.id}

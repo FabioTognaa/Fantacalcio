@@ -11,6 +11,7 @@ export function Select({
   value,
   onChange,
   placeholder = 'Scegli',
+  display,
   style,
 }: {
   title: string;
@@ -18,6 +19,8 @@ export function Select({
   value: string | null;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Testo breve nel campo chiuso; l'elenco mostra sempre l'etichetta intera. */
+  display?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const [open, setOpen] = useState(false);
@@ -30,7 +33,7 @@ export function Select({
         onPress={() => setOpen(true)}
         style={[styles.field, style]}>
         <Txt size={14} weight="700" numberOfLines={1} style={styles.label}>
-          {label}
+          {display ?? label}
         </Txt>
         <Txt size={11} color={colors.accent}>
           ▼
@@ -70,7 +73,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.control,
     backgroundColor: colors.bg,
   },
   label: { flex: 1 },

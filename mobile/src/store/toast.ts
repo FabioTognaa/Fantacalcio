@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
 let message: string | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -12,6 +13,7 @@ function set(next: string | null) {
 export function toast(text: string) {
   clearTimeout(timer);
   set(text);
+  AccessibilityInfo.announceForAccessibility(text);
   timer = setTimeout(() => set(null), 2200);
 }
 

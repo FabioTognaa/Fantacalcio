@@ -5,30 +5,17 @@ import { PlayerFigure } from '@/components/PlayerFigure';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { useSheet } from '@/components/Sheet';
 import { colors } from '@/components/theme';
-import { Button, Card, Empty, Label, Pills, Screen, Txt } from '@/components/ui';
-import { deletePlayer, setPhoto } from '@/domain/actions';
+import { Button, Card, Empty, Label, Pills, Screen, tick, Txt } from '@/components/ui';
 import { parseState, ROLES } from '@/domain/state';
 import { playerStats } from '@/domain/stats';
 import type { Player, Role } from '@/domain/types';
 import { pickBackup, shareBackup } from '@/platform/backup';
 import { confirm } from '@/platform/confirm';
-import { pickPhoto } from '@/platform/photo';
 import { getState, update, useAppState } from '@/store/store';
 import { toast } from '@/store/toast';
 
 type Filter = Role | 'Tutti';
 const FILTERS = (['Tutti', ...ROLES] as Filter[]).map((value) => ({ value, label: value }));
-
-async function changePhoto(id: string) {
-  try {
-    const photo = await pickPhoto();
-    if (!photo) return;
-    update((s) => setPhoto(s, id, photo));
-    toast('Foto salvata!');
-  } catch {
-    toast('Impossibile usare questa foto');
-  }
-}
 
 async function exportBackup() {
   try {
@@ -58,75 +45,62 @@ async function importBackup() {
   }
 }
 
-function askDelete(player: Player) {
-  confirm(
-    `Eliminare ${player.name}?`,
-    'Sparisce dalla rosa e dalle formazioni. Non si può annullare.',
-    'Elimina',
-    () => {
-      update((s) => deletePlayer(s, player.id));
-      toast('Giocatore rimosso');
-    },
-  );
-}
-
 export default function RosterScreen() {
   const { players, matches } = useAppState();
   const [filter, setFilter] = useState<Filter>('Tutti');
   const editor = useSheet<Player | null>();
   const visible = players.filter((p) => filter === 'Tutti' || p.role === filter);
-  const nextNumber = Math.min(99, Math.max(0, ...players.map((p) => p.number)) + 1);
 
   return (
     <>
       <Screen
         title="La rosa"
-        subtitle="Tocca una figura per la foto"
+        subtitle={players.length === 1 ? '1 giocatore' : `${players.length} giocatori`}
         action={<Button title="+ Aggiungi" variant="primary" onPress={() => editor.show(null)} />}>
         <Pills options={FILTERS} value={filter} onChange={setFilter} />
         {visible.length === 0 && (
           <Card>
-            <Empty>Nessun giocatore in questo ruolo.</Empty>
+            <Empty>
+              {players.length
+                ? 'Nessun giocatore in questo ruolo.'
+                : 'La rosa è vuota. Tocca “+ Aggiungi” per iniziare.'}
+            </Empty>
           </Card>
         )}
         {visible.map((p) => {
           const st = playerStats(p.id, matches);
           return (
-            <Card key={p.id} style={styles.item}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Cambia foto di ${p.name}`}
-                onPress={() => changePhoto(p.id)}>
+            <Pressable
+              key={p.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Modifica ${p.name}, ${p.role}, ${st.appearances} presenze, ${st.goals} gol, ${st.assists} assist`}
+              onPress={() => {
+                tick();
+                editor.show(p);
+              }}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <Card style={styles.item}>
                 <PlayerFigure player={p} height={54} />
-              </Pressable>
-              <View style={styles.flex}>
-                <Txt size={14} weight="800" numberOfLines={1}>
-                  #{p.number} {p.name}
-                </Txt>
-                <Txt size={12} numberOfLines={1} color={colors.muted}>
-                  <Txt size={12} weight="800" color={colors.accent}>
-                    {p.role}
+                <View style={styles.flex}>
+                  <Txt size={15} weight="800" numberOfLines={1}>
+                    #{p.number} {p.name}
                   </Txt>
-                  {p.nickname ? `  “${p.nickname}”` : ''}
+                  <Txt size={12} numberOfLines={1} color={colors.muted}>
+                    <Txt size={12} weight="800" color={colors.accent}>
+                      {p.role}
+                    </Txt>
+                    {p.nickname ? `  “${p.nickname}”` : ''}
+                  </Txt>
+                  <Txt size={12} color={colors.muted}>
+                    {st.appearances} pres. • {st.goals} gol • {st.assists} assist
+                    {st.mvps ? ` • ${st.mvps}★` : ''}
+                  </Txt>
+                </View>
+                <Txt size={22} color={colors.muted}>
+                  ›
                 </Txt>
-                <Txt size={12} color={colors.muted}>
-                  {st.appearances}P • {st.goals}G • {st.assists}A{st.mvps ? ` • ${st.mvps}★` : ''}
-                </Txt>
-              </View>
-              <Button
-                title="✎"
-                accessibilityLabel={`Modifica ${p.name}`}
-                style={styles.icon}
-                onPress={() => editor.show(p)}
-              />
-              <Button
-                title="✕"
-                variant="danger"
-                accessibilityLabel={`Elimina ${p.name}`}
-                style={styles.icon}
-                onPress={() => askDelete(p)}
-              />
-            </Card>
+              </Card>
+            </Pressable>
           );
         })}
 
@@ -146,7 +120,7 @@ export default function RosterScreen() {
         open={editor.open}
         onClose={editor.close}
         player={editor.target}
-        nextNumber={nextNumber}
+        players={players}
       />
     </>
   );
@@ -156,5 +130,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 8 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  icon: { width: 44, paddingHorizontal: 0 },
+  pressed: { opacity: 0.7 },
 });

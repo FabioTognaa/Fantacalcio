@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { savePlayer } from '@/domain/actions';
+import { deletePlayer, freeNumber, savePlayer } from '@/domain/actions';
 import { JERSEY_COLORS, ROLES } from '@/domain/state';
 import type { Player } from '@/domain/types';
+import { confirm } from '@/platform/confirm';
 import { pickPhoto } from '@/platform/photo';
 import { update } from '@/store/store';
 import { toast } from '@/store/toast';
@@ -11,33 +12,40 @@ import { toast } from '@/store/toast';
 import { PlayerFigure } from './PlayerFigure';
 import { Sheet } from './Sheet';
 import { colors } from './theme';
-import { Button, Field, Input, Pills, tick } from './ui';
+import { Button, Field, Input, Pills, tick, Txt } from './ui';
 
+const COLOR_NAMES = ['verde', 'blu', 'rossa', 'arancione', 'viola', 'azzurra'];
 const ROLE_OPTIONS = ROLES.map((value) => ({ value, label: value }));
 
 export function PlayerSheet({
   open,
   onClose,
   player,
-  nextNumber,
+  players,
 }: {
   open: boolean;
   onClose: () => void;
   player: Player | null;
-  nextNumber: number;
+  players: Player[];
 }) {
-  const [draft, setDraft] = useState<Omit<Player, 'id'>>(
+  const [initial] = useState<Omit<Player, 'id'>>(
     player ?? {
       name: '',
       nickname: '',
-      number: nextNumber,
+      number: freeNumber(players),
       role: 'CEN',
       color: JERSEY_COLORS[0],
       photo: '',
     },
   );
+  const [draft, setDraft] = useState(initial);
+  const [tried, setTried] = useState(false);
   const set = (change: Partial<Player>) => setDraft((d) => ({ ...d, ...change }));
-  const valid = draft.name.trim() !== '' && draft.number > 0;
+  const noName = draft.name.trim() === '';
+  const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some(
+    (k) => draft[k] !== initial[k],
+  );
+  const sameNumber = players.find((p) => p.number === draft.number && p.id !== player?.id);
 
   const choosePhoto = async () => {
     try {
@@ -49,15 +57,32 @@ export function PlayerSheet({
   };
 
   const save = () => {
-    if (!valid) return;
+    if (noName || !draft.number) return setTried(true);
     const data = { ...draft, name: draft.name.trim(), nickname: draft.nickname.trim() };
     update((s) => savePlayer(s, data, player?.id));
     onClose();
     toast(player ? 'Giocatore aggiornato!' : 'Giocatore aggiunto!');
   };
 
+  const askDelete = () =>
+    player &&
+    confirm(
+      `Eliminare ${player.name}?`,
+      'Sparisce dalla rosa, dalle formazioni e dalle statistiche. Non si può annullare.',
+      'Elimina',
+      () => {
+        onClose();
+        update((s) => deletePlayer(s, player.id));
+        toast('Giocatore rimosso');
+      },
+    );
+
   return (
-    <Sheet open={open} onClose={onClose} title={player ? 'Modifica giocatore' : 'Nuovo giocatore'}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      dirty={dirty}
+      title={player ? 'Modifica giocatore' : 'Nuovo giocatore'}>
       <View style={styles.photo}>
         <PlayerFigure player={draft} height={72} />
         <Button title="Scegli foto" onPress={choosePhoto} />
@@ -65,7 +90,7 @@ export function PlayerSheet({
           <Button title="Rimuovi" variant="danger" onPress={() => set({ photo: '' })} />
         ) : null}
       </View>
-      <Field label="Nome e cognome">
+      <Field label="Nome e cognome" error={tried && noName && 'Scrivi il nome del giocatore'}>
         <Input
           accessibilityLabel="Nome e cognome"
           value={draft.name}
@@ -97,6 +122,15 @@ export function PlayerSheet({
           </Field>
         </View>
       </View>
+      {tried && !draft.number ? (
+        <Txt size={12} color={colors.redSoft}>
+          Scegli un numero di maglia da 1 a 99
+        </Txt>
+      ) : sameNumber ? (
+        <Txt size={12} color={colors.amber}>
+          Il {draft.number} è già di {sameNumber.name}
+        </Txt>
+      ) : null}
       <Field label="Ruolo">
         <Pills wrap options={ROLE_OPTIONS} value={draft.role} onChange={(role) => set({ role })} />
       </Field>
@@ -106,7 +140,7 @@ export function PlayerSheet({
             <Pressable
               key={color}
               accessibilityRole="button"
-              accessibilityLabel={`Colore ${i + 1}`}
+              accessibilityLabel={`Maglia ${COLOR_NAMES[i]}`}
               accessibilityState={{ selected: color === draft.color }}
               onPress={() => {
                 tick();
@@ -121,13 +155,8 @@ export function PlayerSheet({
           ))}
         </View>
       </Field>
-      <Button
-        title="Salva giocatore"
-        variant="primary"
-        disabled={!valid}
-        style={!valid && styles.disabled}
-        onPress={save}
-      />
+      <Button title="Salva giocatore" variant="primary" onPress={save} />
+      {player && <Button title="Elimina giocatore" variant="danger" onPress={askDelete} />}
     </Sheet>
   );
 }
@@ -137,8 +166,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   number: { width: 92 },
   photo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  colors: { flexDirection: 'row', gap: 10 },
-  color: { width: 38, height: 38, borderRadius: 19, borderWidth: 3, borderColor: 'transparent' },
+  colors: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  color: { width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: 'transparent' },
   colorOn: { borderColor: colors.text },
-  disabled: { opacity: 0.4 },
 });

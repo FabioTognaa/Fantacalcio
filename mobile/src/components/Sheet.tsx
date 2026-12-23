@@ -2,7 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { confirm } from '@/platform/confirm';
+
 import { colors } from './theme';
+import { Toast } from './Toast';
 import { Button, Txt } from './ui';
 
 /**
@@ -28,6 +31,7 @@ export function Sheet({
   title,
   subtitle,
   leading,
+  dirty,
   children,
 }: {
   open: boolean;
@@ -35,20 +39,31 @@ export function Sheet({
   title: string;
   subtitle?: string;
   leading?: ReactNode;
+  /** Ci sono modifiche non salvate: prima di chiudere si chiede conferma. */
+  dirty?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const requestClose = () => {
+    if (!dirty) return onClose();
+    confirm('Scartare le modifiche?', 'Non sono state salvate.', 'Scarta', onClose);
+  };
   return (
     <Modal
       visible={open}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={requestClose}
       statusBarTranslucent
       navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={styles.root}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Chiudi" />
-        <View style={[styles.sheet, { marginTop: insets.top + 24 }]}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={requestClose}
+          accessible={false}
+          importantForAccessibility="no"
+        />
+        <View accessibilityViewIsModal style={[styles.sheet, { marginTop: insets.top + 24 }]}>
           <View style={styles.header}>
             {leading}
             <View style={styles.flex}>
@@ -61,7 +76,7 @@ export function Sheet({
                 </Txt>
               ) : null}
             </View>
-            <Button title="✕" accessibilityLabel="Chiudi" onPress={onClose} />
+            <Button title="✕" accessibilityLabel="Chiudi" onPress={requestClose} />
           </View>
           <ScrollView
             style={styles.scroll}
@@ -71,6 +86,7 @@ export function Sheet({
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
+      {open && <Toast />}
     </Modal>
   );
 }

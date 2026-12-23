@@ -25,6 +25,8 @@ const SECTIONS: { value: Section; label: string }[] = [
   { value: 'archivio', label: 'Archivio' },
 ];
 
+const MATCH_WIDTHS = [44, 34, 44, 38];
+
 export default function StatsScreen() {
   const state = useAppState();
   const [section, setSection] = useState<Section>('giornata');
@@ -115,11 +117,16 @@ function MatchDay({ state }: { state: AppState }) {
           <Empty>Nessuna presenza registrata.</Empty>
         ) : (
           <View>
-            <Row head width={46} cells={['Giocatore', 'Voto', 'Gol', 'Assist', 'Cart.']} />
+            <Row
+              head
+              widths={MATCH_WIDTHS}
+              cells={['Giocatore', 'Voto', 'Gol', 'Assist', 'Cart.']}
+            />
             {rows.map(({ p, r }) => (
               <Row
                 key={p.id}
-                width={46}
+                widths={MATCH_WIDTHS}
+                label={`${p.name}: voto ${r.rating.toFixed(1)}, ${r.goals} gol, ${r.assists} assist${r.card === 'none' ? '' : r.card === 'yellow' ? ', ammonito' : ', espulso'}`}
                 cells={[
                   <Txt key="n" size={13} weight="800" numberOfLines={1} style={styles.flex}>
                     {shortName(p)}{' '}
@@ -188,7 +195,11 @@ function Archive({ state }: { state: AppState }) {
         <Txt size={13} color={colors.muted}>
           Congela la stagione corrente nell’archivio.
         </Txt>
-        <Button title="Chiudi e salva annata" variant="primary" onPress={() => archive.show(true)} />
+        <Button
+          title="Chiudi e salva annata"
+          variant="primary"
+          onPress={() => archive.show(true)}
+        />
       </Card>
       {state.snapshots.length === 0 && (
         <Card>

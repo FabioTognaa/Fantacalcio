@@ -27,7 +27,8 @@ export default function LeaderboardScreen() {
   const { players, matches, seasonLabel } = useAppState();
   const [stat, setStat] = useState<StatKey>('avgRating');
   const rows = ranking(players, matches, stat);
-  const max = Math.max(1, rows[0]?.stats[stat] ?? 1);
+  const best = rows[0]?.stats[stat] ?? 0;
+  const max = best || 1;
   const format = (v: number) => (stat === 'avgRating' ? (v ? v.toFixed(2) : '-') : String(v));
 
   return (
@@ -38,33 +39,44 @@ export default function LeaderboardScreen() {
           <Empty>Aggiungi giocatori alla rosa per vedere le classifiche.</Empty>
         </Card>
       )}
-      <View style={styles.podium}>
-        {PODIUM.map(({ rank, height, color }) => {
-          const row = rows[rank - 1];
-          if (!row) return <View key={rank} style={styles.column} />;
-          return (
-            <View key={rank} style={styles.column}>
-              <PlayerFigure player={row.player} height={54} />
-              <Txt size={12} weight="800" numberOfLines={1}>
-                {shortName(row.player)}
-              </Txt>
-              <View
-                style={[
-                  styles.step,
-                  { height, borderColor: `rgba(${color},0.55)`, backgroundColor: `rgba(${color},0.1)` },
-                ]}>
-                <Txt size={12} weight="900" color={colors.muted}>
-                  {rank}°
+      {rows.length > 0 && best === 0 && (
+        <Card>
+          <Empty>Ancora nessun dato per questa classifica.</Empty>
+        </Card>
+      )}
+      {best > 0 && (
+        <View style={styles.podium}>
+          {PODIUM.map(({ rank, height, color }) => {
+            const row = rows[rank - 1];
+            if (!row?.stats[stat]) return <View key={rank} style={styles.column} />;
+            return (
+              <View key={rank} style={styles.column}>
+                <PlayerFigure player={row.player} height={54} />
+                <Txt size={12} weight="800" numberOfLines={1}>
+                  {shortName(row.player)}
                 </Txt>
-                <Txt size={20} weight="900">
-                  {format(row.stats[stat])}
-                </Txt>
+                <View
+                  style={[
+                    styles.step,
+                    {
+                      height,
+                      borderColor: `rgba(${color},0.55)`,
+                      backgroundColor: `rgba(${color},0.1)`,
+                    },
+                  ]}>
+                  <Txt size={12} weight="900" color={colors.muted}>
+                    {rank}°
+                  </Txt>
+                  <Txt size={20} weight="900">
+                    {format(row.stats[stat])}
+                  </Txt>
+                </View>
               </View>
-            </View>
-          );
-        })}
-      </View>
-      {rows.length > 0 && (
+            );
+          })}
+        </View>
+      )}
+      {best > 0 && (
         <Card>
           {rows.map(({ player, stats }, i) => (
             <View key={player.id} style={styles.row}>
@@ -86,8 +98,8 @@ export default function LeaderboardScreen() {
                   </Txt>
                 </View>
                 <Txt size={11} color={colors.muted}>
-                  {player.role} • {stats.appearances}P • {stats.goals}G • {stats.assists}A •{' '}
-                  {stats.cards}C • {stats.mvps}★
+                  {player.role} • {stats.appearances} pres. • {stats.goals} gol • {stats.assists}{' '}
+                  assist
                 </Txt>
                 <View style={styles.track}>
                   <View style={[styles.fill, { width: `${(stats[stat] / max) * 100}%` }]} />
@@ -117,6 +129,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rank: { width: 20, textAlign: 'center' },
   between: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.bg, overflow: 'hidden', marginTop: 4 },
+  track: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.bg,
+    overflow: 'hidden',
+    marginTop: 4,
+  },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
 });

@@ -12,7 +12,7 @@ export const DEFAULT_FORMATION = '4-3-3';
 
 export const FORMATIONS: Record<string, Slot[]> = {
   '4-3-3': [
-    { slot: 'GK', role: 'POR', x: 50, y: 90 },
+    { slot: 'GK', role: 'POR', x: 50, y: 92 },
     { slot: 'LB', role: 'DIF', x: 13, y: 71 },
     { slot: 'LCB', role: 'DIF', x: 37.5, y: 75 },
     { slot: 'RCB', role: 'DIF', x: 62.5, y: 75 },
@@ -25,7 +25,7 @@ export const FORMATIONS: Record<string, Slot[]> = {
     { slot: 'RW', role: 'ATT', x: 82, y: 20 }
   ],
   '4-4-2': [
-    { slot: 'GK', role: 'POR', x: 50, y: 90 },
+    { slot: 'GK', role: 'POR', x: 50, y: 92 },
     { slot: 'LB', role: 'DIF', x: 13, y: 71 },
     { slot: 'LCB', role: 'DIF', x: 37.5, y: 75 },
     { slot: 'RCB', role: 'DIF', x: 62.5, y: 75 },
@@ -38,7 +38,7 @@ export const FORMATIONS: Record<string, Slot[]> = {
     { slot: 'RST', role: 'ATT', x: 68, y: 18 }
   ],
   '4-2-3-1': [
-    { slot: 'GK', role: 'POR', x: 50, y: 90 },
+    { slot: 'GK', role: 'POR', x: 50, y: 92 },
     { slot: 'LB', role: 'DIF', x: 13, y: 71 },
     { slot: 'LCB', role: 'DIF', x: 37.5, y: 75 },
     { slot: 'RCB', role: 'DIF', x: 62.5, y: 75 },
@@ -51,7 +51,7 @@ export const FORMATIONS: Record<string, Slot[]> = {
     { slot: 'ST', role: 'ATT', x: 50, y: 12 }
   ],
   '4-3-1-2': [
-    { slot: 'GK', role: 'POR', x: 50, y: 90 },
+    { slot: 'GK', role: 'POR', x: 50, y: 92 },
     { slot: 'LB', role: 'DIF', x: 13, y: 71 },
     { slot: 'LCB', role: 'DIF', x: 37.5, y: 75 },
     { slot: 'RCB', role: 'DIF', x: 62.5, y: 75 },
@@ -64,23 +64,23 @@ export const FORMATIONS: Record<string, Slot[]> = {
     { slot: 'RST', role: 'ATT', x: 70, y: 14 }
   ],
   '3-5-2': [
-    { slot: 'GK', role: 'POR', x: 50, y: 90 },
+    { slot: 'GK', role: 'POR', x: 50, y: 92 },
     { slot: 'LCB', role: 'DIF', x: 22, y: 72 },
     { slot: 'CB', role: 'DIF', x: 50, y: 76 },
     { slot: 'RCB', role: 'DIF', x: 78, y: 72 },
-    { slot: 'LWB', role: 'CEN', x: 13, y: 44 },
-    { slot: 'LCM', role: 'CEN', x: 31, y: 52 },
-    { slot: 'CM', role: 'CEN', x: 50, y: 39 },
-    { slot: 'RCM', role: 'CEN', x: 69, y: 52 },
-    { slot: 'RWB', role: 'CEN', x: 87, y: 44 },
+    { slot: 'LWB', role: 'CEN', x: 12, y: 40 },
+    { slot: 'LCM', role: 'CEN', x: 33, y: 54 },
+    { slot: 'CM', role: 'CEN', x: 50, y: 37 },
+    { slot: 'RCM', role: 'CEN', x: 67, y: 54 },
+    { slot: 'RWB', role: 'CEN', x: 88, y: 40 },
     { slot: 'LST', role: 'ATT', x: 32, y: 17 },
     { slot: 'RST', role: 'ATT', x: 68, y: 17 }
   ],
   '5-3-2': [
-    { slot: 'GK', role: 'POR', x: 50, y: 90 },
+    { slot: 'GK', role: 'POR', x: 50, y: 92 },
     { slot: 'LWB', role: 'DIF', x: 10, y: 67 },
     { slot: 'LCB', role: 'DIF', x: 30, y: 75 },
-    { slot: 'CB', role: 'DIF', x: 50, y: 78 },
+    { slot: 'CB', role: 'DIF', x: 50, y: 75 },
     { slot: 'RCB', role: 'DIF', x: 70, y: 75 },
     { slot: 'RWB', role: 'DIF', x: 90, y: 67 },
     { slot: 'LCM', role: 'CEN', x: 21, y: 44 },
@@ -90,7 +90,7 @@ export const FORMATIONS: Record<string, Slot[]> = {
     { slot: 'RST', role: 'ATT', x: 68, y: 17 }
   ],
   '2-3-1': [
-    { slot: 'GK', role: 'POR', x: 50, y: 89 },
+    { slot: 'GK', role: 'POR', x: 50, y: 92 },
     { slot: 'LD', role: 'DIF', x: 28, y: 69 },
     { slot: 'RD', role: 'DIF', x: 72, y: 69 },
     { slot: 'LM', role: 'CEN', x: 18, y: 45 },
@@ -99,7 +99,7 @@ export const FORMATIONS: Record<string, Slot[]> = {
     { slot: 'ST', role: 'ATT', x: 50, y: 18 }
   ],
   '1-2-1': [
-    { slot: 'GK', role: 'POR', x: 50, y: 88 },
+    { slot: 'GK', role: 'POR', x: 50, y: 92 },
     { slot: 'FIX', role: 'DIF', x: 50, y: 66 },
     { slot: 'ALA_L', role: 'CEN', x: 20, y: 44 },
     { slot: 'ALA_R', role: 'CEN', x: 80, y: 44 },

@@ -4,7 +4,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 
 import * as actions from '@/domain/actions';
 import { clampRating } from '@/domain/format';
-import type { Card as CardType, Match, Player } from '@/domain/types';
+import type { AppState, Card as CardType, Match, Player } from '@/domain/types';
 import { update } from '@/store/store';
 import { toast } from '@/store/toast';
 
@@ -56,12 +56,27 @@ export function RatingSheet({
   const step = (key: 'goals' | 'assists') => (delta: number) =>
     setDraft((d) => ({ ...d, [key]: Math.max(0, d[key] + delta) }));
 
-  const save = () => {
+  const withDraft = (s: AppState) => {
     const status = slot ? 'Titolare' : entered ? 'Subentrato' : 'Panchina';
     const rating = { ...draft, rating: clampRating(draft.rating), status } as const;
-    update((s) => actions.saveRating(s, player.id, rating, { mvp, captain }));
+    return actions.saveRating(s, player.id, rating, { mvp, captain });
+  };
+  const save = () => {
+    update(withDraft);
     onClose();
     toast('Pagella salvata!');
+  };
+
+  const before = { ...actions.NEW_RATING, ...saved };
+  const dirty =
+    (['rating', 'goals', 'assists', 'card'] as const).some((k) => draft[k] !== before[k]) ||
+    entered !== (saved?.status === 'Subentrato') ||
+    mvp !== (match.mvpId === player.id) ||
+    captain !== (match.captainId === player.id);
+  const onPitch = actions.onPitchIds(match);
+  const holder = (id: string | null) => {
+    const other = id !== player.id && players.find((p) => p.id === id);
+    return other ? `Ora: ${other.name}` : undefined;
   };
 
   const color = ratingColor(draft.rating);
@@ -69,12 +84,17 @@ export function RatingSheet({
     <Sheet
       open={open}
       onClose={onClose}
+      dirty={dirty}
       title={player.name}
       subtitle={[`#${player.number}`, player.role, player.nickname].filter(Boolean).join(' • ')}
       leading={<PlayerFigure player={player} height={50} />}>
       <Field label="Voto (1.0 - 10.0)">
         <View style={styles.rating}>
-          <StepButton sign="−" label="Voto, diminuisci" onPress={() => setRating(draft.rating - 0.1)} />
+          <StepButton
+            sign="−"
+            label="Voto, diminuisci"
+            onPress={() => setRating(draft.rating - 0.1)}
+          />
           <Input
             accessibilityLabel="Voto"
             value={ratingText}
@@ -84,7 +104,11 @@ export function RatingSheet({
             selectTextOnFocus
             style={[styles.ratingInput, { color }]}
           />
-          <StepButton sign="+" label="Voto, aumenta" onPress={() => setRating(draft.rating + 0.1)} />
+          <StepButton
+            sign="+"
+            label="Voto, aumenta"
+            onPress={() => setRating(draft.rating + 0.1)}
+          />
         </View>
         <Slider
           accessibilityLabel="Voto"
@@ -94,7 +118,7 @@ export function RatingSheet({
           value={draft.rating}
           onValueChange={setRating}
           minimumTrackTintColor={color}
-          maximumTrackTintColor={colors.border}
+          maximumTrackTintColor={colors.control}
           thumbTintColor={color}
           style={styles.slider}
         />
@@ -111,7 +135,12 @@ export function RatingSheet({
           <Txt size={13} weight="800" color={colors.blue}>
             👟 Assist
           </Txt>
-          <Stepper label="Assist" value={draft.assists} onStep={step('assists')} color={colors.blue} />
+          <Stepper
+            label="Assist"
+            value={draft.assists}
+            onStep={step('assists')}
+            color={colors.blue}
+          />
         </View>
       </View>
 
@@ -125,8 +154,18 @@ export function RatingSheet({
       </Field>
 
       {!slot && <Toggle label="Entrato in campo" value={entered} onChange={setEntered} />}
-      <Toggle label="Capitano" value={captain} onChange={setCaptain} />
-      <Toggle label="★ MVP (migliore in campo)" value={mvp} onChange={setMvp} />
+      <Toggle
+        label="Capitano"
+        hint={holder(match.captainId)}
+        value={captain}
+        onChange={setCaptain}
+      />
+      <Toggle
+        label="★ MVP (migliore in campo)"
+        hint={holder(match.mvpId)}
+        value={mvp}
+        onChange={setMvp}
+      />
 
       {slot && players.length > 1 && (
         <Field label="Sostituisci in questa posizione">
@@ -136,9 +175,12 @@ export function RatingSheet({
             value={null}
             options={players
               .filter((p) => p.id !== player.id)
-              .map((p) => ({ value: p.id, label: `#${p.number} ${p.name} (${p.role})` }))}
+              .map((p) => ({
+                value: p.id,
+                label: `#${p.number} ${p.name} (${p.role})${onPitch.has(p.id) ? ' • in campo' : ''}`,
+              }))}
             onChange={(id) => {
-              update((s) => actions.swapInSlot(s, slot, id));
+              update((s) => actions.swapInSlot(dirty ? withDraft(s) : s, slot, id));
               onClose();
               toast('Giocatore sostituito!');
             }}
@@ -166,23 +208,32 @@ export function RatingSheet({
 
 export function Toggle({
   label,
+  hint,
   value,
   onChange,
 }: {
   label: string;
+  hint?: string;
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
     <View style={styles.toggle}>
-      <Txt size={14} weight="700" style={styles.flex}>
-        {label}
-      </Txt>
+      <View style={styles.flex}>
+        <Txt size={14} weight="700">
+          {label}
+        </Txt>
+        {hint && !value ? (
+          <Txt size={12} color={colors.muted}>
+            {hint}
+          </Txt>
+        ) : null}
+      </View>
       <Switch
         accessibilityLabel={label}
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.accent, false: colors.border }}
+        trackColor={{ true: colors.accent, false: colors.control }}
         thumbColor="#fff"
       />
     </View>
@@ -205,5 +256,5 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.bg,
   },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
 });

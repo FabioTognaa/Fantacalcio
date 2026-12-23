@@ -3,6 +3,8 @@ export const colors = {
   card: '#141923',
   cardElev: '#1b2230',
   border: '#252f42',
+  /** Bordo dei controlli modificabili: 3:1 sullo sfondo. */
+  control: '#64748b',
   text: '#f8fafc',
   muted: '#94a3b8',
   accent: '#10b981',

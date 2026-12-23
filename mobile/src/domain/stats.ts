@@ -34,7 +34,13 @@ export function playerStats(playerId: string, matches: Match[]): PlayerStats {
 export function ranking(players: Player[], matches: Match[], key: StatKey) {
   return players
     .map((player) => ({ player, stats: playerStats(player.id, matches) }))
-    .sort((a, b) => b.stats[key] - a.stats[key]);
+    .sort(
+      (a, b) =>
+        // A pari merito: più presenze, poi ordine alfabetico.
+        b.stats[key] - a.stats[key] ||
+        b.stats.appearances - a.stats.appearances ||
+        a.player.name.localeCompare(b.player.name),
+    );
 }
 
 export function teamTotals(matches: Match[]) {

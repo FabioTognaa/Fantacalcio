@@ -112,10 +112,14 @@ export const saveRating = (
     };
   });
 
-export function createMatch(
-  s: AppState,
-  data: Pick<Match, 'date' | 'opponent' | 'formation' | 'goalsFor' | 'goalsAgainst'>,
-): AppState {
+export type MatchData = Pick<
+  Match,
+  'date' | 'opponent' | 'formation' | 'goalsFor' | 'goalsAgainst'
+>;
+
+const byDate = (matches: Match[]) => [...matches].sort((a, b) => b.date.localeCompare(a.date));
+
+export function createMatch(s: AppState, data: MatchData): AppState {
   // Il capitano resta quello dell'ultima partita, se è ancora in rosa.
   const captain = s.matches[0] ? s.matches[0].captainId : 'p6';
   const match: Match = {
@@ -126,18 +130,40 @@ export function createMatch(
     mvpId: null,
     captainId: s.players.some((p) => p.id === captain) ? captain : null,
   };
-  return { ...s, matches: [match, ...s.matches], activeMatchId: match.id };
+  return { ...s, matches: byDate([match, ...s.matches]), activeMatchId: match.id };
+}
+
+export const editMatch = (
+  s: AppState,
+  id: string,
+  data: Pick<Match, 'date' | 'opponent'>,
+): AppState => ({
+  ...s,
+  matches: byDate(s.matches.map((m) => (m.id === id ? { ...m, ...data } : m))),
+});
+
+export function deleteMatch(s: AppState, id: string): AppState {
+  const matches = s.matches.filter((m) => m.id !== id);
+  const activeMatchId = s.activeMatchId === id ? (matches[0]?.id ?? null) : s.activeMatchId;
+  return { ...s, matches, activeMatchId };
+}
+
+/** Gol segnati dai singoli: possono essere meno del risultato (autogol), mai di più. */
+export const assignedGoals = (m: Match): number =>
+  Object.values(m.ratings).reduce((n, r) => (r.status === 'Panchina' ? n : n + r.goals), 0);
+
+/** Primo numero di maglia libero. */
+export function freeNumber(players: Player[]): number {
+  const used = new Set(players.map((p) => p.number));
+  let n = 1;
+  while (used.has(n) && n < 99) n++;
+  return n;
 }
 
 export function savePlayer(s: AppState, data: Omit<Player, 'id'>, id?: string): AppState {
   if (!id) return { ...s, players: [...s.players, { ...data, id: newId('p') }] };
   return { ...s, players: s.players.map((p) => (p.id === id ? { ...p, ...data } : p)) };
 }
-
-export const setPhoto = (s: AppState, id: string, photo: string): AppState => ({
-  ...s,
-  players: s.players.map((p) => (p.id === id ? { ...p, photo } : p)),
-});
 
 export const deletePlayer = (s: AppState, id: string): AppState => ({
   ...s,
@@ -150,13 +176,20 @@ export const deletePlayer = (s: AppState, id: string): AppState => ({
   })),
 });
 
+/** "Stagione 2026/27" -> "Stagione 2027/28"; altri nomi restano invariati. */
+export const nextSeason = (label: string): string =>
+  label.replace(/(\d{4})\/(\d{2})\b/, (_, from) => {
+    const year = Number(from) + 1;
+    return `${year}/${String((year + 1) % 100).padStart(2, '0')}`;
+  });
+
 export function archiveSeason(s: AppState, label: string, reset: boolean): AppState {
   const { players, matches } = s;
   const snapshot = { id: newId('snap'), label, savedAt: today(), players, matches };
   return {
     ...s,
     snapshots: [snapshot, ...s.snapshots],
-    ...(reset ? { matches: [], activeMatchId: null } : {}),
+    ...(reset ? { matches: [], activeMatchId: null, seasonLabel: nextSeason(label) } : {}),
   };
 }
 

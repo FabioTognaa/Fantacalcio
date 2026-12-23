@@ -12,13 +12,14 @@ import { Button, Card, Empty, Label, Screen, Stepper, tick, Txt } from '@/compon
 import * as actions from '@/domain/actions';
 import { FORMATION_OPTIONS, type Slot } from '@/domain/formations';
 import { formatDate, shortName } from '@/domain/format';
-import type { Player } from '@/domain/types';
+import type { Match, Player } from '@/domain/types';
 import { update, useAppState } from '@/store/store';
 
 export default function PitchScreen() {
   const state = useAppState();
   const match = actions.activeMatch(state);
-  const newMatch = useSheet<true>();
+  const matchSheet = useSheet<Match | null>();
+  const assigned = match ? actions.assignedGoals(match) : 0;
   const rating = useSheet<{ player: Player; slot: string | null }>();
   const assign = useSheet<Slot>();
 
@@ -30,7 +31,9 @@ export default function PitchScreen() {
       <Screen
         title="CalcettoManager"
         subtitle={state.seasonLabel}
-        action={<Button title="+ Partita" variant="primary" onPress={() => newMatch.show(true)} />}>
+        action={
+          <Button title="+ Partita" variant="primary" onPress={() => matchSheet.show(null)} />
+        }>
         {!match ? (
           <Card>
             <Empty>Nessuna partita. Tocca “+ Partita” per iniziare.</Empty>
@@ -43,6 +46,7 @@ export default function PitchScreen() {
                   title="Giornata"
                   style={styles.flex}
                   value={match.id}
+                  display={formatDate(match.date).replace(/\/\d\d(\d\d)$/, '/$1')}
                   options={state.matches.map((m) => ({
                     value: m.id,
                     label: `${formatDate(m.date)} • vs ${m.opponent}`,
@@ -55,6 +59,12 @@ export default function PitchScreen() {
                   value={match.formation}
                   options={FORMATION_OPTIONS}
                   onChange={(f) => update((s) => actions.changeFormation(s, f))}
+                />
+                <Button
+                  title="✎"
+                  accessibilityLabel="Modifica o elimina la partita"
+                  style={styles.edit}
+                  onPress={() => matchSheet.show(match)}
                 />
               </View>
               <View style={styles.score}>
@@ -80,6 +90,11 @@ export default function PitchScreen() {
                   />
                 </View>
               </View>
+              {assigned > match.goalsFor && (
+                <Txt size={12} color={colors.amber} style={styles.center}>
+                  Nelle pagelle ci sono {assigned} gol, nel risultato {match.goalsFor}
+                </Txt>
+              )}
             </Card>
 
             <Pitch
@@ -130,7 +145,12 @@ export default function PitchScreen() {
         )}
       </Screen>
 
-      <MatchSheet key={`m${newMatch.session}`} open={newMatch.open} onClose={newMatch.close} />
+      <MatchSheet
+        key={`m${matchSheet.session}`}
+        open={matchSheet.open}
+        onClose={matchSheet.close}
+        match={matchSheet.target}
+      />
       {match && rating.target && (
         <RatingSheet
           key={`r${rating.session}`}
@@ -159,7 +179,9 @@ export default function PitchScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 8 },
-  formation: { width: 122 },
+  formation: { width: 96 },
+  edit: { paddingHorizontal: 0 },
+  center: { textAlign: 'center' },
   score: { flexDirection: 'row', justifyContent: 'space-around', gap: 10 },
   team: { flex: 1, alignItems: 'center', gap: 6 },
   bench: { gap: 8 },

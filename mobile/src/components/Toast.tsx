@@ -10,10 +10,7 @@ export function Toast() {
   const insets = useSafeAreaInsets();
   if (!message) return null;
   return (
-    <View
-      pointerEvents="none"
-      accessibilityLiveRegion="polite"
-      style={[styles.box, { top: insets.top + 64 }]}>
+    <View pointerEvents="none" style={[styles.box, { top: insets.top + 64 }]}>
       <Txt size={13} weight="700" color="#d1fae5">
         {message}
       </Txt>

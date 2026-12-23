@@ -8,7 +8,6 @@ import { PlayerFigure } from './PlayerFigure';
 import { colors, ratingColor } from './theme';
 import { tick, Txt } from './ui';
 
-const SPOT = 84;
 const LINE = 'rgba(255,255,255,0.82)';
 
 export function Pitch({
@@ -21,7 +20,9 @@ export function Pitch({
   onSlot: (slot: Slot, player: Player | null) => void;
 }) {
   const { width } = useWindowDimensions();
-  const height = Math.min(820, Math.max(660, width * 1.7));
+  const height = Math.min(820, Math.max(700, width * 1.7));
+  // Cinque giocatori in linea devono starci sempre, anche sui telefoni stretti.
+  const spot = Math.min(84, Math.floor((Math.min(width, 780) - 24) * 0.195));
   return (
     <View style={[styles.pitch, { height }]}>
       {Array.from({ length: 10 }, (_, i) => (
@@ -42,6 +43,7 @@ export function Pitch({
             slot={slot}
             player={player}
             match={match}
+            size={spot}
             onPress={() => {
               tick();
               onSlot(slot, player);
@@ -57,14 +59,22 @@ function Spot({
   slot,
   player,
   match,
+  size,
   onPress,
 }: {
   slot: Slot;
   player: Player | null;
   match: Match;
+  size: number;
   onPress: () => void;
 }) {
-  const position = { left: `${slot.x}%`, top: `${slot.y}%` } as const;
+  const position = {
+    left: `${slot.x}%`,
+    top: `${slot.y}%`,
+    width: size,
+    marginLeft: -size / 2,
+  } as const;
+  const figure = Math.round(size * 0.8);
   if (!player) {
     return (
       <Pressable
@@ -72,12 +82,12 @@ function Spot({
         accessibilityLabel={`Schiera un giocatore, ruolo ${slot.role}`}
         onPress={onPress}
         style={[styles.spot, position]}>
-        <View style={[styles.figure, styles.empty]}>
-          <Txt size={30} weight="900" style={styles.shadow}>
+        <View style={[styles.figure, styles.empty, { height: figure }]}>
+          <Txt maxFontSizeMultiplier={1.2} size={30} weight="900" style={styles.shadow}>
             +
           </Txt>
         </View>
-        <Txt size={11} weight="800" style={styles.shadow}>
+        <Txt maxFontSizeMultiplier={1.2} size={12} weight="800" style={styles.shadow}>
           {slot.role}
         </Txt>
       </Pressable>
@@ -103,10 +113,10 @@ function Spot({
       onPress={onPress}
       style={({ pressed }) => [styles.spot, position, pressed && styles.pressed]}>
       <View style={styles.figure}>
-        <PlayerFigure player={player} height={68} />
+        <PlayerFigure player={player} height={figure} />
         <View
           style={[styles.rating, { backgroundColor: isMvp ? colors.gold : ratingColor(rating) }]}>
-          <Txt size={11} weight="900" color="#0b0e14">
+          <Txt maxFontSizeMultiplier={1.2} size={11} weight="900" color="#0b0e14">
             {rating.toFixed(1)}
           </Txt>
         </View>
@@ -115,12 +125,17 @@ function Spot({
           {isMvp && <Badge text="★" />}
         </View>
       </View>
-      <Txt size={11} weight="800" numberOfLines={1} style={styles.shadow}>
+      <Txt
+        maxFontSizeMultiplier={1.2}
+        size={11}
+        weight="800"
+        numberOfLines={1}
+        style={styles.shadow}>
         {shortName(player)}
       </Txt>
       <View style={styles.events}>
-        {r?.goals ? <EventPill text={`⚽ ${r.goals}`} color="#15803d" /> : null}
-        {r?.assists ? <EventPill text={`👟 ${r.assists}`} color="#0369a1" /> : null}
+        {r?.goals ? <EventPill text={`⚽${r.goals}`} color="#15803d" /> : null}
+        {r?.assists ? <EventPill text={`👟${r.assists}`} color="#0369a1" /> : null}
         {r && r.card !== 'none' ? <CardIcon card={r.card} /> : null}
       </View>
     </Pressable>
@@ -129,7 +144,7 @@ function Spot({
 
 const Badge = ({ text }: { text: string }) => (
   <View style={styles.badge}>
-    <Txt size={10} weight="900" color="#0f172a">
+    <Txt maxFontSizeMultiplier={1} size={11} weight="900" color="#0f172a">
       {text}
     </Txt>
   </View>
@@ -137,7 +152,7 @@ const Badge = ({ text }: { text: string }) => (
 
 const EventPill = ({ text, color }: { text: string; color: string }) => (
   <View style={[styles.event, { backgroundColor: color }]}>
-    <Txt size={10} weight="900" color="#fff">
+    <Txt maxFontSizeMultiplier={1} size={11} weight="900" color="#fff">
       {text}
     </Txt>
   </View>
@@ -158,8 +173,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#22c55e',
   },
-  stripe: { flex: 1, backgroundColor: '#268a46' },
-  stripeDark: { backgroundColor: '#217a3e' },
+  stripe: { flex: 1, backgroundColor: '#1f7a3d' },
+  stripeDark: { backgroundColor: '#1b6d36' },
   lines: {
     ...StyleSheet.absoluteFill,
     margin: 12,
@@ -185,26 +200,24 @@ const styles = StyleSheet.create({
   boxBottom: { bottom: 0, borderBottomWidth: 0 },
   spot: {
     position: 'absolute',
-    width: SPOT,
-    marginLeft: -SPOT / 2,
     marginTop: -48,
     alignItems: 'center',
   },
   pressed: { transform: [{ scale: 0.94 }] },
-  figure: { width: 68, height: 70, alignItems: 'center', justifyContent: 'flex-end' },
+  figure: { width: '100%', alignItems: 'center', justifyContent: 'flex-end' },
   empty: { justifyContent: 'center' },
-  shadow: { textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 4, maxWidth: SPOT },
+  shadow: { textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 4, maxWidth: '100%' },
   rating: {
     position: 'absolute',
-    top: -4,
-    right: -10,
-    paddingHorizontal: 5,
+    top: -12,
+    right: 0,
+    paddingHorizontal: 4,
     paddingVertical: 1,
     borderRadius: 7,
     borderWidth: 1.5,
     borderColor: 'rgba(11,14,20,0.85)',
   },
-  badges: { position: 'absolute', top: -4, left: -8, gap: 2 },
+  badges: { position: 'absolute', top: -12, left: 0, gap: 2 },
   badge: {
     width: 18,
     height: 18,
@@ -215,7 +228,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(11,14,20,0.85)',
   },
-  events: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 17, marginTop: 2 },
-  event: { borderRadius: 999, paddingHorizontal: 5, paddingVertical: 1 },
+  events: { flexDirection: 'row', alignItems: 'center', gap: 1, minHeight: 17, marginTop: 2 },
+  event: { borderRadius: 999, paddingHorizontal: 1, paddingVertical: 1 },
   card: { width: 10, height: 14, borderRadius: 2, borderWidth: 1, borderColor: 'rgba(0,0,0,0.75)' },
 });

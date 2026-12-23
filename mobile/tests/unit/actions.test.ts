@@ -70,6 +70,26 @@ test("l'annata archiviata non cambia quando cambia la rosa", () => {
   expect(s.snapshots[0].matches).toHaveLength(1);
 });
 
+test('partite: ordine per data, correzione ed eliminazione', () => {
+  const data = { opponent: 'X', formation: '4-3-3', goalsFor: 0, goalsAgainst: 0 };
+  const s = a.createMatch(base, { ...data, date: '2020-01-01' });
+  expect(s.matches.map((m) => m.id)[0]).toBe('m1');
+  const id = s.activeMatchId!;
+  const edited = a.editMatch(s, id, { date: '2099-01-01', opponent: 'Y' });
+  expect(edited.matches[0]).toMatchObject({ id, opponent: 'Y' });
+  expect(a.deleteMatch(edited, id)).toMatchObject({ activeMatchId: 'm1' });
+  expect(a.deleteMatch(base, 'm1')).toMatchObject({ matches: [], activeMatchId: null });
+});
+
+test('numero di maglia libero, gol assegnati e stagione successiva', () => {
+  expect(a.freeNumber(base.players)).toBe(3);
+  expect(a.assignedGoals(match())).toBe(3);
+  expect(a.nextSeason('Stagione 2026/27')).toBe('Stagione 2027/28');
+  expect(a.nextSeason('Stagione 2098/99')).toBe('Stagione 2099/00');
+  expect(a.nextSeason('Estate')).toBe('Estate');
+  expect(a.archiveSeason(base, 'Stagione 2026/27', true).seasonLabel).toBe('Stagione 2027/28');
+});
+
 test('statistiche: chi resta in panchina non conta', () => {
   expect(playerStats('p2', base.matches).appearances).toBe(0);
   expect(playerStats('p12', base.matches)).toMatchObject({ goals: 2, mvps: 1, avgRating: 8.4 });
