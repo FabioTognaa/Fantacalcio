@@ -1,0 +1,209 @@
+import Slider from '@react-native-community/slider';
+import { useState } from 'react';
+import { StyleSheet, Switch, View } from 'react-native';
+
+import * as actions from '@/domain/actions';
+import { clampRating } from '@/domain/format';
+import type { Card as CardType, Match, Player } from '@/domain/types';
+import { update } from '@/store/store';
+import { toast } from '@/store/toast';
+
+import { PlayerFigure } from './PlayerFigure';
+import { Select } from './Select';
+import { Sheet } from './Sheet';
+import { colors, ratingColor } from './theme';
+import { Button, Field, Input, Pills, StepButton, Stepper, Txt } from './ui';
+
+const CARDS: { value: CardType; label: string }[] = [
+  { value: 'none', label: 'Nessuno' },
+  { value: 'yellow', label: '🟨 Giallo' },
+  { value: 'red', label: '🟥 Rosso' },
+];
+
+export function RatingSheet({
+  open,
+  onClose,
+  match,
+  players,
+  player,
+  slot,
+}: {
+  open: boolean;
+  onClose: () => void;
+  match: Match;
+  players: Player[];
+  player: Player;
+  /** `null` se il giocatore è in panchina. */
+  slot: string | null;
+}) {
+  const saved = match.ratings[player.id];
+  const [draft, setDraft] = useState({ ...actions.NEW_RATING, ...saved });
+  const [ratingText, setRatingText] = useState((draft.rating || 6).toFixed(1));
+  const [entered, setEntered] = useState(saved?.status === 'Subentrato');
+  const [mvp, setMvp] = useState(match.mvpId === player.id);
+  const [captain, setCaptain] = useState(match.captainId === player.id);
+
+  const setRating = (value: number) => {
+    const rating = clampRating(value);
+    setDraft((d) => ({ ...d, rating }));
+    setRatingText(rating.toFixed(1));
+  };
+  const typeRating = (value: string) => {
+    setRatingText(value);
+    const n = parseFloat(value.replace(',', '.'));
+    if (!Number.isNaN(n)) setDraft((d) => ({ ...d, rating: clampRating(n) }));
+  };
+  const step = (key: 'goals' | 'assists') => (delta: number) =>
+    setDraft((d) => ({ ...d, [key]: Math.max(0, d[key] + delta) }));
+
+  const save = () => {
+    const status = slot ? 'Titolare' : entered ? 'Subentrato' : 'Panchina';
+    const rating = { ...draft, rating: clampRating(draft.rating), status } as const;
+    update((s) => actions.saveRating(s, player.id, rating, { mvp, captain }));
+    onClose();
+    toast('Pagella salvata!');
+  };
+
+  const color = ratingColor(draft.rating);
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={player.name}
+      subtitle={[`#${player.number}`, player.role, player.nickname].filter(Boolean).join(' • ')}
+      leading={<PlayerFigure player={player} height={50} />}>
+      <Field label="Voto (1.0 - 10.0)">
+        <View style={styles.rating}>
+          <StepButton sign="−" label="Voto, diminuisci" onPress={() => setRating(draft.rating - 0.1)} />
+          <Input
+            accessibilityLabel="Voto"
+            value={ratingText}
+            onChangeText={typeRating}
+            onBlur={() => setRating(draft.rating)}
+            keyboardType="decimal-pad"
+            selectTextOnFocus
+            style={[styles.ratingInput, { color }]}
+          />
+          <StepButton sign="+" label="Voto, aumenta" onPress={() => setRating(draft.rating + 0.1)} />
+        </View>
+        <Slider
+          accessibilityLabel="Voto"
+          minimumValue={1}
+          maximumValue={10}
+          step={0.1}
+          value={draft.rating}
+          onValueChange={setRating}
+          minimumTrackTintColor={color}
+          maximumTrackTintColor={colors.border}
+          thumbTintColor={color}
+          style={styles.slider}
+        />
+      </Field>
+
+      <View style={styles.row}>
+        <View style={styles.counter}>
+          <Txt size={13} weight="800" color="#4ade80">
+            ⚽ Gol
+          </Txt>
+          <Stepper label="Gol" value={draft.goals} onStep={step('goals')} color="#4ade80" />
+        </View>
+        <View style={styles.counter}>
+          <Txt size={13} weight="800" color={colors.blue}>
+            👟 Assist
+          </Txt>
+          <Stepper label="Assist" value={draft.assists} onStep={step('assists')} color={colors.blue} />
+        </View>
+      </View>
+
+      <Field label="Cartellini">
+        <Pills
+          wrap
+          options={CARDS}
+          value={draft.card}
+          onChange={(card) => setDraft((d) => ({ ...d, card }))}
+        />
+      </Field>
+
+      {!slot && <Toggle label="Entrato in campo" value={entered} onChange={setEntered} />}
+      <Toggle label="Capitano" value={captain} onChange={setCaptain} />
+      <Toggle label="★ MVP (migliore in campo)" value={mvp} onChange={setMvp} />
+
+      {slot && players.length > 1 && (
+        <Field label="Sostituisci in questa posizione">
+          <Select
+            title="Sostituisci con"
+            placeholder="Scegli un giocatore"
+            value={null}
+            options={players
+              .filter((p) => p.id !== player.id)
+              .map((p) => ({ value: p.id, label: `#${p.number} ${p.name} (${p.role})` }))}
+            onChange={(id) => {
+              update((s) => actions.swapInSlot(s, slot, id));
+              onClose();
+              toast('Giocatore sostituito!');
+            }}
+          />
+        </Field>
+      )}
+
+      <View style={styles.row}>
+        {slot && (
+          <Button
+            title="Togli dal campo"
+            variant="danger"
+            style={styles.flex}
+            onPress={() => {
+              update((s) => actions.removeFromSlot(s, slot));
+              onClose();
+            }}
+          />
+        )}
+        <Button title="Salva pagella" variant="primary" style={styles.flex} onPress={save} />
+      </View>
+    </Sheet>
+  );
+}
+
+export function Toggle({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <View style={styles.toggle}>
+      <Txt size={14} weight="700" style={styles.flex}>
+        {label}
+      </Txt>
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: colors.accent, false: colors.border }}
+        thumbColor="#fff"
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  row: { flexDirection: 'row', gap: 10 },
+  rating: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 },
+  ratingInput: { width: 104, textAlign: 'center', fontSize: 28, fontWeight: '900' },
+  slider: { width: '100%', height: 40 },
+  counter: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
+  },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
+});

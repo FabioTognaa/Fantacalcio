@@ -1,0 +1,66 @@
+name: App nativa
+
+on:
+  push:
+    paths: ['mobile/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run verify
+
+  android:
+    needs: verifica
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        working-directory: mobile/android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk CalcettoManager.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: CalcettoManager-android, path: mobile/CalcettoManager.apk, if-no-files-found: error }
+
+  # Pacchetto non firmato: Apple richiede la firma con un Apple ID (vedi mobile/README.md).
+  ios:
+    needs: verifica
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Compila
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/CalcettoManager.xcworkspace -scheme CalcettoManager \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -60
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CalcettoManager.app Payload/
+          zip -qry CalcettoManager.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: CalcettoManager-ios-non-firmato, path: mobile/CalcettoManager.ipa, if-no-files-found: error }

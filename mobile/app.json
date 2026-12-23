@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "CalcettoManager",
+    "slug": "calcettomanager",
+    "scheme": "calcettomanager",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0b0e14",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fabiotognarelli.calcettomanager"
+    },
+    "android": {
+      "package": "com.fabiotognarelli.calcettomanager",
+      "adaptiveIcon": {
+        "backgroundColor": "#00130b",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#0b0e14"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Serve per scegliere la foto dei giocatori.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-sharing",
+      "@react-native-community/datetimepicker"
+    ]
+  }
+}

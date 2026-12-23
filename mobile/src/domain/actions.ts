@@ -1,0 +1,166 @@
+import { slotsFor } from './formations';
+import { today } from './format';
+import type { AppState, Match, Player, Rating, Status } from './types';
+
+export const NEW_RATING: Rating = {
+  rating: 6,
+  goals: 0,
+  assists: 0,
+  card: 'none',
+  status: 'Titolare',
+};
+
+const newId = (prefix: string) =>
+  `${prefix}_${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+
+export const activeMatch = (s: AppState): Match | null =>
+  s.matches.find((m) => m.id === s.activeMatchId) ?? s.matches[0] ?? null;
+
+function updateActive(s: AppState, change: (m: Match) => Match): AppState {
+  const current = activeMatch(s);
+  if (!current) return s;
+  return { ...s, matches: s.matches.map((m) => (m === current ? change(m) : m)) };
+}
+
+function withStatus(m: Match, playerId: string, status: Status): Match['ratings'] {
+  const existing = m.ratings[playerId];
+  if (!existing && status === 'Panchina') return m.ratings;
+  return { ...m.ratings, [playerId]: { ...(existing ?? NEW_RATING), status } };
+}
+
+/** Id dei giocatori davvero visibili in campo con il modulo corrente. */
+export function onPitchIds(m: Match): Set<string> {
+  return new Set(slotsFor(m.formation).flatMap(({ slot }) => m.lineup[slot] ?? []));
+}
+
+export const selectMatch = (s: AppState, id: string): AppState => ({ ...s, activeMatchId: id });
+
+export const adjustScore = (
+  s: AppState,
+  field: 'goalsFor' | 'goalsAgainst',
+  delta: number,
+): AppState => updateActive(s, (m) => ({ ...m, [field]: Math.max(0, m[field] + delta) }));
+
+/**
+ * Cambia modulo senza perdere titolari: chi ha uno slot che esiste anche nel nuovo
+ * modulo resta lì, gli altri passano a uno slot libero (prima dello stesso ruolo),
+ * chi avanza va in panchina.
+ */
+export function changeFormation(s: AppState, formation: string): AppState {
+  return updateActive(s, (m) => {
+    const slots = slotsFor(formation);
+    const lineup: Match['lineup'] = {};
+    for (const { slot } of slots) if (m.lineup[slot]) lineup[slot] = m.lineup[slot];
+
+    let waiting = slotsFor(m.formation).filter(({ slot }) => m.lineup[slot] && !lineup[slot]);
+    for (const sameRole of [true, false]) {
+      waiting = waiting.filter((from) => {
+        const free = slots.find((t) => !lineup[t.slot] && (!sameRole || t.role === from.role));
+        if (free) lineup[free.slot] = m.lineup[from.slot];
+        return !free;
+      });
+    }
+
+    const next = { ...m, formation, lineup };
+    for (const { slot } of waiting) {
+      next.ratings = withStatus(next, m.lineup[slot], 'Panchina');
+    }
+    return next;
+  });
+}
+
+export const assignPlayer = (s: AppState, slot: string, playerId: string): AppState =>
+  updateActive(s, (m) => ({
+    ...m,
+    lineup: { ...m.lineup, [slot]: playerId },
+    ratings: withStatus(m, playerId, 'Titolare'),
+  }));
+
+export const removeFromSlot = (s: AppState, slot: string): AppState =>
+  updateActive(s, (m) => {
+    const { [slot]: playerId, ...lineup } = m.lineup;
+    return playerId ? { ...m, lineup, ratings: withStatus(m, playerId, 'Panchina') } : m;
+  });
+
+/** Mette `playerId` nello slot; se era già in campo i due si scambiano di posto. */
+export const swapInSlot = (s: AppState, slot: string, playerId: string): AppState =>
+  updateActive(s, (m) => {
+    const previous = m.lineup[slot];
+    const otherSlot = slotsFor(m.formation).find((x) => m.lineup[x.slot] === playerId)?.slot;
+    const lineup = { ...m.lineup, [slot]: playerId };
+    const next = { ...m, lineup, ratings: withStatus(m, playerId, 'Titolare') };
+    if (!previous || previous === playerId) return next;
+    if (otherSlot) lineup[otherSlot] = previous;
+    else next.ratings = withStatus(next, previous, 'Panchina');
+    return next;
+  });
+
+export const saveRating = (
+  s: AppState,
+  playerId: string,
+  rating: Rating,
+  flags: { mvp: boolean; captain: boolean },
+): AppState =>
+  updateActive(s, (m) => {
+    const holder = (current: string | null, on: boolean) =>
+      on ? playerId : current === playerId ? null : current;
+    return {
+      ...m,
+      ratings: { ...m.ratings, [playerId]: rating },
+      mvpId: holder(m.mvpId, flags.mvp),
+      captainId: holder(m.captainId, flags.captain),
+    };
+  });
+
+export function createMatch(
+  s: AppState,
+  data: Pick<Match, 'date' | 'opponent' | 'formation' | 'goalsFor' | 'goalsAgainst'>,
+): AppState {
+  // Il capitano resta quello dell'ultima partita, se è ancora in rosa.
+  const captain = s.matches[0] ? s.matches[0].captainId : 'p6';
+  const match: Match = {
+    ...data,
+    id: newId('m'),
+    lineup: {},
+    ratings: {},
+    mvpId: null,
+    captainId: s.players.some((p) => p.id === captain) ? captain : null,
+  };
+  return { ...s, matches: [match, ...s.matches], activeMatchId: match.id };
+}
+
+export function savePlayer(s: AppState, data: Omit<Player, 'id'>, id?: string): AppState {
+  if (!id) return { ...s, players: [...s.players, { ...data, id: newId('p') }] };
+  return { ...s, players: s.players.map((p) => (p.id === id ? { ...p, ...data } : p)) };
+}
+
+export const setPhoto = (s: AppState, id: string, photo: string): AppState => ({
+  ...s,
+  players: s.players.map((p) => (p.id === id ? { ...p, photo } : p)),
+});
+
+export const deletePlayer = (s: AppState, id: string): AppState => ({
+  ...s,
+  players: s.players.filter((p) => p.id !== id),
+  matches: s.matches.map((m) => ({
+    ...m,
+    lineup: Object.fromEntries(Object.entries(m.lineup).filter(([, pid]) => pid !== id)),
+    mvpId: m.mvpId === id ? null : m.mvpId,
+    captainId: m.captainId === id ? null : m.captainId,
+  })),
+});
+
+export function archiveSeason(s: AppState, label: string, reset: boolean): AppState {
+  const { players, matches } = s;
+  const snapshot = { id: newId('snap'), label, savedAt: today(), players, matches };
+  return {
+    ...s,
+    snapshots: [snapshot, ...s.snapshots],
+    ...(reset ? { matches: [], activeMatchId: null } : {}),
+  };
+}
+
+export const deleteSnapshot = (s: AppState, id: string): AppState => ({
+  ...s,
+  snapshots: s.snapshots.filter((x) => x.id !== id),
+});

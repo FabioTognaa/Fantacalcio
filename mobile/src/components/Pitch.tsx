@@ -1,0 +1,221 @@
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { slotsFor, type Slot } from '@/domain/formations';
+import { shortName } from '@/domain/format';
+import type { Match, Player } from '@/domain/types';
+
+import { PlayerFigure } from './PlayerFigure';
+import { colors, ratingColor } from './theme';
+import { tick, Txt } from './ui';
+
+const SPOT = 84;
+const LINE = 'rgba(255,255,255,0.82)';
+
+export function Pitch({
+  match,
+  players,
+  onSlot,
+}: {
+  match: Match;
+  players: Player[];
+  onSlot: (slot: Slot, player: Player | null) => void;
+}) {
+  const { width } = useWindowDimensions();
+  const height = Math.min(820, Math.max(660, width * 1.7));
+  return (
+    <View style={[styles.pitch, { height }]}>
+      {Array.from({ length: 10 }, (_, i) => (
+        <View key={i} style={[styles.stripe, i % 2 === 1 && styles.stripeDark]} />
+      ))}
+      <View style={styles.lines}>
+        <View style={styles.midline} />
+        <View style={styles.circle} />
+        <View style={styles.dot} />
+        <View style={[styles.box, styles.boxTop]} />
+        <View style={[styles.box, styles.boxBottom]} />
+      </View>
+      {slotsFor(match.formation).map((slot) => {
+        const player = players.find((p) => p.id === match.lineup[slot.slot]) ?? null;
+        return (
+          <Spot
+            key={slot.slot}
+            slot={slot}
+            player={player}
+            match={match}
+            onPress={() => {
+              tick();
+              onSlot(slot, player);
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+function Spot({
+  slot,
+  player,
+  match,
+  onPress,
+}: {
+  slot: Slot;
+  player: Player | null;
+  match: Match;
+  onPress: () => void;
+}) {
+  const position = { left: `${slot.x}%`, top: `${slot.y}%` } as const;
+  if (!player) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Schiera un giocatore, ruolo ${slot.role}`}
+        onPress={onPress}
+        style={[styles.spot, position]}>
+        <View style={[styles.figure, styles.empty]}>
+          <Txt size={30} weight="900" style={styles.shadow}>
+            +
+          </Txt>
+        </View>
+        <Txt size={11} weight="800" style={styles.shadow}>
+          {slot.role}
+        </Txt>
+      </Pressable>
+    );
+  }
+
+  const r = match.ratings[player.id];
+  const rating = r?.rating || 6;
+  const isMvp = match.mvpId === player.id;
+  const isCaptain = match.captainId === player.id;
+  const events = [
+    r?.goals ? `${r.goals} gol` : '',
+    r?.assists ? `${r.assists} assist` : '',
+    r?.card === 'yellow' ? 'ammonito' : r?.card === 'red' ? 'espulso' : '',
+    isCaptain ? 'capitano' : '',
+    isMvp ? 'MVP' : '',
+  ].filter(Boolean);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[player.name, `voto ${rating.toFixed(1)}`, ...events].join(', ')}
+      onPress={onPress}
+      style={({ pressed }) => [styles.spot, position, pressed && styles.pressed]}>
+      <View style={styles.figure}>
+        <PlayerFigure player={player} height={68} />
+        <View
+          style={[styles.rating, { backgroundColor: isMvp ? colors.gold : ratingColor(rating) }]}>
+          <Txt size={11} weight="900" color="#0b0e14">
+            {rating.toFixed(1)}
+          </Txt>
+        </View>
+        <View style={styles.badges}>
+          {isCaptain && <Badge text="C" />}
+          {isMvp && <Badge text="★" />}
+        </View>
+      </View>
+      <Txt size={11} weight="800" numberOfLines={1} style={styles.shadow}>
+        {shortName(player)}
+      </Txt>
+      <View style={styles.events}>
+        {r?.goals ? <EventPill text={`⚽ ${r.goals}`} color="#15803d" /> : null}
+        {r?.assists ? <EventPill text={`👟 ${r.assists}`} color="#0369a1" /> : null}
+        {r && r.card !== 'none' ? <CardIcon card={r.card} /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+const Badge = ({ text }: { text: string }) => (
+  <View style={styles.badge}>
+    <Txt size={10} weight="900" color="#0f172a">
+      {text}
+    </Txt>
+  </View>
+);
+
+const EventPill = ({ text, color }: { text: string; color: string }) => (
+  <View style={[styles.event, { backgroundColor: color }]}>
+    <Txt size={10} weight="900" color="#fff">
+      {text}
+    </Txt>
+  </View>
+);
+
+export const CardIcon = ({ card }: { card: 'yellow' | 'red' }) => (
+  <View
+    accessibilityLabel={card === 'yellow' ? 'Ammonito' : 'Espulso'}
+    style={[styles.card, { backgroundColor: card === 'yellow' ? colors.gold : colors.red }]}
+  />
+);
+
+const styles = StyleSheet.create({
+  pitch: {
+    borderRadius: 22,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: '#22c55e',
+  },
+  stripe: { flex: 1, backgroundColor: '#268a46' },
+  stripeDark: { backgroundColor: '#217a3e' },
+  lines: {
+    ...StyleSheet.absoluteFill,
+    margin: 12,
+    borderWidth: 2,
+    borderColor: LINE,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+  },
+  midline: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: LINE },
+  circle: {
+    position: 'absolute',
+    width: 106,
+    height: 106,
+    borderRadius: 53,
+    borderWidth: 2,
+    borderColor: LINE,
+  },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: LINE },
+  box: { position: 'absolute', width: '58%', height: '15%', borderWidth: 2, borderColor: LINE },
+  boxTop: { top: 0, borderTopWidth: 0 },
+  boxBottom: { bottom: 0, borderBottomWidth: 0 },
+  spot: {
+    position: 'absolute',
+    width: SPOT,
+    marginLeft: -SPOT / 2,
+    marginTop: -48,
+    alignItems: 'center',
+  },
+  pressed: { transform: [{ scale: 0.94 }] },
+  figure: { width: 68, height: 70, alignItems: 'center', justifyContent: 'flex-end' },
+  empty: { justifyContent: 'center' },
+  shadow: { textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 4, maxWidth: SPOT },
+  rating: {
+    position: 'absolute',
+    top: -4,
+    right: -10,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderColor: 'rgba(11,14,20,0.85)',
+  },
+  badges: { position: 'absolute', top: -4, left: -8, gap: 2 },
+  badge: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    backgroundColor: colors.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(11,14,20,0.85)',
+  },
+  events: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 17, marginTop: 2 },
+  event: { borderRadius: 999, paddingHorizontal: 5, paddingVertical: 1 },
+  card: { width: 10, height: 14, borderRadius: 2, borderWidth: 1, borderColor: 'rgba(0,0,0,0.75)' },
+});

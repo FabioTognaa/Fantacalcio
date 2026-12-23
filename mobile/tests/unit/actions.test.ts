@@ -1,0 +1,87 @@
+import * as a from '@/domain/actions';
+import { FORMATIONS } from '@/domain/formations';
+import { createDefaultState, parseState } from '@/domain/state';
+import { playerStats, teamTotals } from '@/domain/stats';
+
+const base = createDefaultState();
+const match = (s = base) => a.activeMatch(s)!;
+
+test('nessun titolare sparisce cambiando tra due moduli a 11', () => {
+  const elevens = Object.keys(FORMATIONS).filter((f) => FORMATIONS[f].length === 11);
+  for (const from of elevens) {
+    const start = a.changeFormation(base, from);
+    expect(a.onPitchIds(match(start)).size).toBe(11);
+    for (const to of elevens) {
+      expect(a.onPitchIds(match(a.changeFormation(start, to))).size).toBe(11);
+    }
+  }
+});
+
+test('passando al calcio a 5 chi avanza va in panchina e non conta come presenza', () => {
+  const s = a.changeFormation(base, '1-2-1');
+  const m = match(s);
+  const pitch = a.onPitchIds(m);
+  expect(pitch.size).toBe(5);
+  const starters = Object.keys(m.ratings).filter((id) => m.ratings[id].status === 'Titolare');
+  expect(new Set(starters)).toEqual(pitch);
+});
+
+test('scambio tra due titolari e sostituzione dalla panchina', () => {
+  const both = match(a.swapInSlot(base, 'ST', 'p11'));
+  expect([both.lineup.ST, both.lineup.RAM]).toEqual(['p11', 'p12']);
+
+  const sub = match(a.swapInSlot(base, 'ST', 'p13'));
+  expect(sub.lineup.ST).toBe('p13');
+  expect(sub.ratings.p13.status).toBe('Titolare');
+  expect(sub.ratings.p12.status).toBe('Panchina');
+});
+
+test('MVP e capitano sono unici e si possono togliere', () => {
+  const s = a.saveRating(base, 'p9', a.NEW_RATING, { mvp: true, captain: false });
+  expect(match(s)).toMatchObject({ mvpId: 'p9', captainId: 'p6' });
+  const off = a.saveRating(s, 'p9', a.NEW_RATING, { mvp: false, captain: false });
+  expect(match(off).mvpId).toBeNull();
+});
+
+test('il risultato non scende sotto zero', () => {
+  let s = base;
+  for (let i = 0; i < 5; i++) s = a.adjustScore(s, 'goalsAgainst', -1);
+  expect(match(s).goalsAgainst).toBe(0);
+});
+
+test('eliminare un giocatore lo toglie da formazione, MVP e capitano della partita dopo', () => {
+  const s = a.deletePlayer(a.deletePlayer(base, 'p12'), 'p6');
+  expect(match(s)).toMatchObject({ mvpId: null, captainId: null });
+  expect(Object.values(match(s).lineup)).not.toContain('p12');
+  const next = a.createMatch(s, {
+    date: '2026-12-23',
+    opponent: 'X',
+    formation: '4-3-3',
+    goalsFor: 0,
+    goalsAgainst: 0,
+  });
+  expect(match(next).captainId).toBeNull();
+});
+
+test("l'annata archiviata non cambia quando cambia la rosa", () => {
+  const s = a.deletePlayer(a.archiveSeason(base, '2026/27', true), 'p1');
+  expect(s.matches).toHaveLength(0);
+  expect(s.snapshots[0].players).toHaveLength(13);
+  expect(s.snapshots[0].matches).toHaveLength(1);
+});
+
+test('statistiche: chi resta in panchina non conta', () => {
+  expect(playerStats('p2', base.matches).appearances).toBe(0);
+  expect(playerStats('p12', base.matches)).toMatchObject({ goals: 2, mvps: 1, avgRating: 8.4 });
+  expect(teamTotals(base.matches)).toMatchObject({ goals: 3, assists: 3 });
+});
+
+test('backup: andata e ritorno, file web vecchi e file non validi', () => {
+  expect(parseState(JSON.stringify(base))).toEqual(base);
+  const old = parseState(
+    JSON.stringify({ players: [{ id: 'x', name: 'A' }], matches: [{ id: 'm', lineup: null }] }),
+  );
+  expect(old).toMatchObject({ snapshots: [], activeMatchId: 'm' });
+  expect(old!.matches[0].ratings).toEqual({});
+  for (const bad of ['', '{', 'null', '[]', '{"players":[]}']) expect(parseState(bad)).toBeNull();
+});
