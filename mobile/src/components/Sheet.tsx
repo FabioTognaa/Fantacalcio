@@ -40,6 +40,7 @@ export function Sheet({
   subtitle,
   leading,
   dirty,
+  footer,
   children,
 }: {
   open: boolean;
@@ -49,6 +50,8 @@ export function Sheet({
   leading?: ReactNode;
   /** Ci sono modifiche non salvate: prima di chiudere si chiede conferma. */
   dirty?: boolean;
+  /** Pulsanti sempre visibili sotto il contenuto, anche con la tastiera aperta. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -98,9 +101,15 @@ export function Sheet({
           <ScrollView
             style={styles.scroll}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 20 }]}>
+            contentContainerStyle={[
+              styles.content,
+              { paddingBottom: footer ? 14 : insets.bottom + 20 },
+            ]}>
             {children}
           </ScrollView>
+          {footer ? (
+            <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
       {open && <Toast inSheet />}
@@ -127,5 +136,13 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, paddingBottom: 12 },
   flex: { flex: 1 },
   scroll: { flexGrow: 0 },
+  footer: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
   content: { paddingHorizontal: 16, gap: 14 },
 });

@@ -73,7 +73,15 @@ export function MatchSheet({
       open={open}
       onClose={onClose}
       dirty={dirty}
-      title={match ? 'Modifica partita' : 'Nuova partita'}>
+      title={match ? 'Modifica partita' : 'Nuova partita'}
+      footer={
+        <Button
+          title={match ? 'Salva modifiche' : 'Crea partita'}
+          variant="primary"
+          style={styles.flex}
+          onPress={save}
+        />
+      }>
       <Field
         label="Avversario"
         error={missing && !opponent.trim() && 'Scrivi il nome dell’avversario'}>
@@ -108,12 +116,12 @@ export function MatchSheet({
           </View>
         </>
       )}
-      <Button title={match ? 'Salva modifiche' : 'Crea partita'} variant="primary" onPress={save} />
       {match && <Button title="Elimina partita" variant="danger" onPress={askDelete} />}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   row: { flexDirection: 'row', justifyContent: 'space-around' },
 });

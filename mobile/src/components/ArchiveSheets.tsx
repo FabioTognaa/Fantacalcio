@@ -40,7 +40,11 @@ export function ArchiveSheet({
     );
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Chiudi e salva annata">
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Chiudi e salva annata"
+      footer={<Button title="Salva annata" variant="primary" style={styles.flex} onPress={save} />}>
       <Txt size={13} color={colors.muted}>
         Salva una copia in sola lettura della stagione: rosa, foto, partite e statistiche.
       </Txt>
@@ -58,7 +62,6 @@ export function ArchiveSheet({
         value={reset}
         onChange={setReset}
       />
-      <Button title="Salva annata" variant="primary" onPress={save} />
     </Sheet>
   );
 }

@@ -91,7 +91,24 @@ export function RatingSheet({
       dirty={dirty}
       title={player.name}
       subtitle={[`#${player.number}`, player.role, player.nickname].filter(Boolean).join(' • ')}
-      leading={<PlayerFigure player={player} height={50} />}>
+      leading={<PlayerFigure player={player} height={50} />}
+      footer={
+        <>
+          {slot && (
+            <Button
+              title="Togli dal campo"
+              variant="danger"
+              style={styles.flex}
+              onPress={() => {
+                update((s) => actions.removeFromSlot(dirty ? withDraft(s) : s, slot));
+                onClose();
+                toast(`${shortName(player, players)} è in panchina`);
+              }}
+            />
+          )}
+          <Button title="Salva pagella" variant="primary" style={styles.flex} onPress={save} />
+        </>
+      }>
       {!slot && (
         <Toggle
           label="Entrato in campo"
@@ -188,22 +205,6 @@ export function RatingSheet({
           />
         </Field>
       )}
-
-      <View style={styles.row}>
-        {slot && (
-          <Button
-            title="Togli dal campo"
-            variant="danger"
-            style={styles.flex}
-            onPress={() => {
-              update((s) => actions.removeFromSlot(dirty ? withDraft(s) : s, slot));
-              onClose();
-              toast(`${shortName(player, players)} è in panchina`);
-            }}
-          />
-        )}
-        <Button title="Salva pagella" variant="primary" style={styles.flex} onPress={save} />
-      </View>
     </Sheet>
   );
 }

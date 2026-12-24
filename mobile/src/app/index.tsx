@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AssignSheet } from '@/components/AssignSheet';
 import { BackupReminder } from '@/components/Backup';
@@ -35,6 +35,7 @@ function askFormation(match: Match, formation: string) {
 
 export default function PitchScreen() {
   const state = useAppState();
+  const { fontScale } = useWindowDimensions();
   const match = actions.activeMatch(state);
   const matchSheet = useSheet<Match | null>();
   const assigned = match ? actions.assignedGoals(match) : 0;
@@ -76,7 +77,7 @@ export default function PitchScreen() {
                 />
                 <Select
                   title="Modulo"
-                  style={styles.formation}
+                  style={{ width: 98 * Math.min(fontScale, 1.5) }}
                   value={match.formation}
                   options={FORMATION_OPTIONS}
                   onChange={(f) => askFormation(match, f)}
@@ -210,7 +211,6 @@ export default function PitchScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 8 },
-  formation: { width: 98 },
   edit: { paddingHorizontal: 0 },
   center: { textAlign: 'center' },
   score: { flexDirection: 'row', justifyContent: 'space-around', gap: 10 },

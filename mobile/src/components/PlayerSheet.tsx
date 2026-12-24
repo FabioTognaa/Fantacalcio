@@ -85,7 +85,10 @@ export function PlayerSheet({
       open={open}
       onClose={onClose}
       dirty={dirty}
-      title={player ? 'Modifica giocatore' : 'Nuovo giocatore'}>
+      title={player ? 'Modifica giocatore' : 'Nuovo giocatore'}
+      footer={
+        <Button title="Salva giocatore" variant="primary" style={styles.flex} onPress={save} />
+      }>
       <View style={styles.photo}>
         <PlayerFigure player={draft} height={72} />
         <Button title="Scegli foto" onPress={choosePhoto} />
@@ -160,7 +163,6 @@ export function PlayerSheet({
           ))}
         </View>
       </Field>
-      <Button title="Salva giocatore" variant="primary" onPress={save} />
       {player && <Button title="Elimina giocatore" variant="danger" onPress={askDelete} />}
     </Sheet>
   );

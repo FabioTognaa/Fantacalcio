@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepara e avvia un telefono Android 15 emulato (360x800 dp) sui runner Linux di GitHub.
+# Prepara e avvia un telefono Android 15 emulato con lo schermo piccolo sui runner Linux di GitHub.
 set -euo pipefail
 sudo chmod 666 /dev/kvm
 # avdmanager ed emulator non concordano sulla cartella predefinita: la si fissa.
@@ -15,7 +15,7 @@ nohup "$ANDROID_HOME/emulator/emulator" -avd prova -no-window -no-audio -no-boot
 ADB="$ANDROID_HOME/platform-tools/adb"
 timeout 120 "$ADB" wait-for-device
 timeout 300 bash -c "until [ \"\$($ADB shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done"
-"$ADB" shell wm size 1080x2400
+"$ADB" shell wm size 1080x1920
 "$ADB" shell wm density 480
 for a in window_animation_scale transition_animation_scale animator_duration_scale; do
   "$ADB" shell settings put global "$a" 0

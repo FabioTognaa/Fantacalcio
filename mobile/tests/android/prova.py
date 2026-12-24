@@ -1,5 +1,6 @@
 """Prova dell'app installata su Android: usa solo adb e legge lo schermo come uno screen reader."""
 
+import json
 import os
 import re
 import subprocess
@@ -32,12 +33,18 @@ def label(n):
     return n.get('content-desc') or n.get('text') or ''
 
 
-def find(pattern, wait=8, last=True):
+def find(pattern, wait=20, last=True, scroll=True):
     end = time.time() + wait
+    scrolled = 0
     while True:
         hits = [n for n in nodes() if re.search(pattern, label(n))]
         if hits:
             return hits[-1 if last else 0]
+        if scroll and time.time() > end - wait + 2 and scrolled < 6:
+            # Fuori schermo: si scorre come farebbe una persona.
+            swipe(0.72, 0.4)
+            scrolled += 1
+            continue
         if time.time() > end:
             raise RuntimeError(f'manca "{pattern}"; a schermo: {[label(n) for n in nodes() if label(n)][:25]}')
         time.sleep(0.5)
@@ -54,7 +61,9 @@ def tap(pattern, **kw):
 
 
 def swipe(y1, y2):
-    adb('shell', 'input', 'swipe', '540', str(y1), '540', str(y2), '400')
+    """Da y1 a y2, in frazioni dell'altezza; lontano dal bordo, che è del sistema."""
+    x, a, b = WIDTH // 2, int(HEIGHT * y1), int(HEIGHT * y2)
+    adb('shell', 'input', 'swipe', str(x), str(a), str(x), str(b), '400')
     time.sleep(1)
 
 
@@ -66,7 +75,7 @@ def shot(name):
 
 def start():
     adb('shell', 'am', 'start', '-W', '-n', f'{APP}/.MainActivity')
-    find('Stagione 20', wait=40)
+    find('Stagione 20', wait=40, scroll=False)
 
 
 def step(name):
@@ -84,6 +93,8 @@ def step(name):
     return run
 
 
+WIDTH, HEIGHT = map(int, re.findall(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))[-1])
+print('schermo', WIDTH, HEIGHT, flush=True)
 adb('install', '-r', sys.argv[1])
 adb('logcat', '-c')
 start()
@@ -143,13 +154,13 @@ def _():
     adb('shell', 'input', 'keyevent', '4')
     time.sleep(1)
     tap('^Salva giocatore$')
-    find('^14 giocatori')
+    find('^14 giocatori', scroll=False)
 
 
 @step('backup: si apre la condivisione')
 def _():
-    for _ in range(6):
-        swipe(1900, 500)
+    tap('^Rosa')
+    find('^Annulla ripristino$|^Importa$')
     shot('08-rosa-fondo')
     tap('^Salva backup$')
     time.sleep(2)
@@ -157,6 +168,53 @@ def _():
     adb('shell', 'input', 'keyevent', '4')
     time.sleep(1)
     tap('(?i)^annulla$')
+
+
+@step('foto scelta dalla galleria')
+def _():
+    adb('push', 'assets/icon.png', '/sdcard/Pictures/prova.png')
+    adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Pictures/prova.png')
+    adb('shell', 'am', 'force-stop', APP)
+    start()
+    tap('^Rosa')
+    tap('^Modifica Gabriel')
+    tap('^Scegli foto$')
+    time.sleep(3)
+    shot('16-galleria')
+    tap('(?i)^(photo|media item|foto)\\b.*(taken|20)', scroll=False)
+    time.sleep(2)
+    if any(re.search('(?i)^(done|add|fine)', label(n)) for n in nodes()):
+        tap('(?i)^(done|add|fine)', scroll=False)
+    find('^Rimuovi$')
+    shot('17-foto')
+    tap('^Salva giocatore$')
+
+
+@step('importazione di un backup e annullamento')
+def _():
+    data = {
+        'seasonLabel': 'Stagione prova',
+        'players': [{'id': 'a', 'name': 'Anna Neri', 'number': 3, 'role': 'ATT'}],
+        'matches': [],
+    }
+    with open('/tmp/pontardeto-prova.json', 'w') as f:
+        json.dump(data, f)
+    adb('push', '/tmp/pontardeto-prova.json', '/sdcard/Download/pontardeto-prova.json')
+    adb('shell', 'am', 'force-stop', APP)
+    start()
+    tap('^Rosa')
+    tap('^Importa$')
+    time.sleep(3)
+    shot('18-file')
+    if not any('pontardeto-prova' in label(n) for n in nodes()):
+        tap('(?i)show roots|mostra', scroll=False)
+        tap('^Downloads?$', scroll=False)
+    tap('pontardeto-prova', scroll=False)
+    tap('(?i)^ripristina$')
+    find('^1 giocatore$')
+    tap('^Annulla ripristino$')
+    tap('(?i)^ripristina$')
+    find('^14 giocatori$')
 
 
 @step('statistiche e classifiche')
