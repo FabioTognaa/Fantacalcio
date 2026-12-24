@@ -35,6 +35,12 @@
     <noscript>Per usare l'app serve JavaScript attivo.</noscript>
     <div id="root"></div>
     <script>
+      // iOS sposta la pagina per la tastiera e a volte non la rimette a posto.
+      addEventListener('focusout', function () {
+        setTimeout(function () {
+          if (!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) scrollTo(0, 0);
+        }, 80);
+      });
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
     </script>
   </body>

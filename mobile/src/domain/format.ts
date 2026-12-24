@@ -39,3 +39,5 @@ export function clampRating(value: number): number {
 }
 
 export const backupName = () => `pontardeto-backup-${today()}.json`;
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

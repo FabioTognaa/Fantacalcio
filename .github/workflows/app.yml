@@ -53,12 +53,23 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - run: npm ci
-      - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
-        working-directory: mobile/android
+      # Se cambia solo la prova si riusa l'app già compilata.
+      - uses: actions/cache/restore@v4
+        id: apk
+        with:
+          path: mobile/prova.apk
+          key: prova-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/app.json', 'mobile/package-lock.json') }}
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64)
+          cp android/app/build/outputs/apk/release/app-release.apk prova.apk
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: mobile/prova.apk, key: '${{ steps.apk.outputs.cache-primary-key }}' }
       - run: bash tests/android/avvia-emulatore.sh
-      - run: python3 tests/android/prova.py android/app/build/outputs/apk/release/app-release.apk
+      - run: python3 tests/android/prova.py prova.apk
       - if: always()
         run: |
           pip install -q pillow

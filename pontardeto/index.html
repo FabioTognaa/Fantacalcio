@@ -36,8 +36,14 @@
     <noscript>Per usare l'app serve JavaScript attivo.</noscript>
     <div id="root"></div>
     <script>
+      // iOS sposta la pagina per la tastiera e a volte non la rimette a posto.
+      addEventListener('focusout', function () {
+        setTimeout(function () {
+          if (!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) scrollTo(0, 0);
+        }, 80);
+      });
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
     </script>
-  <script src="/Fantacalcio/pontardeto/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/__common-c4e50dfa7e425c78b6cf6f10651e8054.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/entry-5dc11dd9143caa8b48afc675679315d2.js" defer></script>
+  <script src="/Fantacalcio/pontardeto/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/__common-336ddcb54a52b74f535d132759d88a77.js" defer></script><script src="/Fantacalcio/pontardeto/_expo/static/js/web/entry-25774a52567e56f2f9a2b60df67008f8.js" defer></script>
 </body>
 </html>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { archiveSeason } from '@/domain/actions';
-import { formatDate } from '@/domain/format';
+import { formatDate, plural } from '@/domain/format';
 import type { Snapshot } from '@/domain/types';
 import { confirm } from '@/platform/confirm';
 import { update } from '@/store/store';
@@ -77,7 +77,7 @@ export function SnapshotSheet({
       open={open}
       onClose={onClose}
       title={snapshot.label}
-      subtitle={`Sola lettura • ${formatDate(snapshot.savedAt)} • ${snapshot.matches.length} partite`}>
+      subtitle={`Sola lettura • ${formatDate(snapshot.savedAt)} • ${plural(snapshot.matches.length, 'partita', 'partite')}`}>
       <StatsTable players={snapshot.players} matches={snapshot.matches} />
       {snapshot.matches.length > 0 && (
         <View style={styles.results}>

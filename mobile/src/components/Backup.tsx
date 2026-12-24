@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import * as actions from '@/domain/actions';
 import { backupStatus } from '@/domain/backup';
+import { plural } from '@/domain/format';
 import { parseState } from '@/domain/state';
 import type { AppState } from '@/domain/types';
 import { pickBackup, shareBackup } from '@/platform/backup';
@@ -39,7 +40,7 @@ async function exportBackup() {
 function askRestore(next: AppState, title: string) {
   confirm(
     title,
-    `Contiene ${next.players.length} giocatori e ${next.matches.length} partite. Sostituisce i dati attuali, che restano recuperabili con “Annulla ripristino”.`,
+    `Contiene ${plural(next.players.length, 'giocatore', 'giocatori')} e ${plural(next.matches.length, 'partita', 'partite')}. Sostituisce i dati attuali, che restano recuperabili con “Annulla ripristino”.`,
     'Ripristina',
     async () => {
       try {

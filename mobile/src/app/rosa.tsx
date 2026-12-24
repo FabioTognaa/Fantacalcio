@@ -8,6 +8,7 @@ import { useSheet } from '@/components/Sheet';
 import { colors } from '@/components/theme';
 import { Button, Card, Empty, Pills, Screen, tick, Txt } from '@/components/ui';
 import { ROLES } from '@/domain/state';
+import { plural } from '@/domain/format';
 import { playerStats } from '@/domain/stats';
 import type { Player, Role } from '@/domain/types';
 import { useAppState } from '@/store/store';
@@ -25,7 +26,7 @@ export default function RosterScreen() {
     <>
       <Screen
         title="La rosa"
-        subtitle={players.length === 1 ? '1 giocatore' : `${players.length} giocatori`}
+        subtitle={plural(players.length, 'giocatore', 'giocatori')}
         action={<Button title="+ Aggiungi" variant="primary" onPress={() => editor.show(null)} />}>
         <Pills options={FILTERS} value={filter} onChange={setFilter} />
         {visible.length === 0 && (
@@ -43,7 +44,7 @@ export default function RosterScreen() {
             <Pressable
               key={p.id}
               accessibilityRole="button"
-              accessibilityLabel={`Modifica ${p.name}, ${p.role}, ${st.appearances} presenze, ${st.goals} gol, ${st.assists} assist`}
+              accessibilityLabel={`Modifica ${p.name}, ${p.role}, ${plural(st.appearances, 'presenza', 'presenze')}, ${st.goals} gol, ${st.assists} assist`}
               onPress={() => {
                 tick();
                 editor.show(p);

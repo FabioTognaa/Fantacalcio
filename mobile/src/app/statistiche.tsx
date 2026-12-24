@@ -11,7 +11,7 @@ import { Row, StatsTable } from '@/components/StatsTable';
 import { colors, ratingColor } from '@/components/theme';
 import { Button, Card, Empty, Pills, Screen, Txt } from '@/components/ui';
 import { activeMatch, deleteSnapshot, selectMatch } from '@/domain/actions';
-import { formatDate, formatRating, shortName } from '@/domain/format';
+import { formatDate, formatRating, plural, shortName } from '@/domain/format';
 import { teamTotals } from '@/domain/stats';
 import type { AppState, Snapshot } from '@/domain/types';
 import { confirm } from '@/platform/confirm';
@@ -214,7 +214,8 @@ function Archive({ state }: { state: AppState }) {
               {s.label}
             </Txt>
             <Txt size={12} color={colors.muted}>
-              {formatDate(s.savedAt)} • {s.matches.length} partite • {s.players.length} giocatori
+              {formatDate(s.savedAt)} • {plural(s.matches.length, 'partita', 'partite')} •{' '}
+              {plural(s.players.length, 'giocatore', 'giocatori')}
             </Txt>
           </View>
           <Button title="Apri" onPress={() => viewer.show(s)} />
