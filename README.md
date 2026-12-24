@@ -14,11 +14,9 @@ I dati restano sul tuo telefono: niente account, funziona anche senza rete.
 
 ## Installare su Android
 
-1. Accedi a GitHub e apri le [compilazioni dell'app](https://github.com/FabioTognaa/Fantacalcio/actions/workflows/app.yml).
-2. Tocca la prima con la spunta verde. In fondo alla pagina, sotto **Artifacts**, scarica
-   **Pontardeto-android**.
-3. Apri lo zip scaricato e tocca **Pontardeto.apk**.
-4. Se Android lo chiede, consenti l'installazione da questa origine, poi tocca **Installa**.
+1. Dal telefono tocca **[Scarica Pontardeto.apk](https://github.com/FabioTognaa/Fantacalcio/releases/download/android/Pontardeto.apk)**.
+2. Finito il download, apri il file **Pontardeto.apk**.
+3. Se Android lo chiede, consenti l'installazione da questa origine, poi tocca **Installa**.
 
 Per aggiornare ripeti gli stessi passi, senza disinstallare: i dati restano.
 

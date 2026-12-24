@@ -1,0 +1,17 @@
+name: Prima release
+on:
+  push:
+    branches: ['claude/ecstatic-cannon-2npac5']
+    paths: ['.github/workflows/prima-release.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh run download 51473402347 -n Pontardeto-android
+      - run: gh release create android Pontardeto.apk --target d0b1c437f20b1c37d5b585bf3b83f04cee19dc45 --title "Pontardeto per Android" --notes "Scarica Pontardeto.apk e aprilo sul telefono."

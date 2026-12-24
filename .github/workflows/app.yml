@@ -73,3 +73,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: schermate-android, path: mobile/schermate }
+
+  # Da main, dopo le prove: aggiorna l'APK dietro al link fisso del README.
+  pubblica:
+    if: github.ref == 'refs/heads/main'
+    needs: [android, emulatore]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Pontardeto-android }
+      - run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --target "$GITHUB_SHA" --title "Pontardeto per Android" --notes "Scarica Pontardeto.apk e aprilo sul telefono."
+          gh release upload android Pontardeto.apk --clobber
