@@ -1,6 +1,6 @@
 import { slotsFor } from './formations';
 import { clampCount, today } from './format';
-import type { AppState, Match, Player, Rating, Status } from './types';
+import type { AppState, Match, Player, Rating, SavedDay, Status } from './types';
 
 export const NEW_RATING: Rating = {
   rating: 0,
@@ -228,9 +228,48 @@ export function archiveSeason(s: AppState, label: string, reset: boolean): AppSt
   return {
     ...s,
     snapshots: [snapshot, ...s.snapshots],
-    ...(reset ? { matches: [], activeMatchId: null, seasonLabel: nextSeason(label) } : {}),
+    ...(reset
+      ? { matches: [], activeMatchId: null, savedDays: [], seasonLabel: nextSeason(label) }
+      : {}),
   };
 }
+
+/** Salva una copia della giornata aperta; sostituisce quella salvata in precedenza. */
+export function saveDay(s: AppState, now: string = new Date().toISOString()): AppState {
+  const current = activeMatch(s);
+  if (!current) return s;
+  const day: SavedDay = { matchId: current.id, savedAt: now, match: current };
+  return {
+    ...s,
+    savedDays: [day, ...s.savedDays.filter((d) => d.matchId !== current.id)],
+  };
+}
+
+/** Riporta la giornata alla copia salvata, anche se nel frattempo è stata eliminata. */
+export function restoreDay(s: AppState, matchId: string): AppState {
+  const day = s.savedDays.find((d) => d.matchId === matchId);
+  if (!day) return s;
+  // Un giocatore eliminato dalla rosa dopo il salvataggio non deve restare in formazione.
+  const ids = new Set(s.players.map((p) => p.id));
+  const { match } = day;
+  const restored: Match = {
+    ...match,
+    lineup: Object.fromEntries(Object.entries(match.lineup).filter(([, id]) => ids.has(id))),
+    ratings: Object.fromEntries(Object.entries(match.ratings).filter(([id]) => ids.has(id))),
+    mvpId: ids.has(match.mvpId ?? '') ? match.mvpId : null,
+    captainId: ids.has(match.captainId ?? '') ? match.captainId : null,
+  };
+  const exists = s.matches.some((m) => m.id === matchId);
+  const matches = exists
+    ? s.matches.map((m) => (m.id === matchId ? restored : m))
+    : byDate([restored, ...s.matches]);
+  return { ...s, matches, activeMatchId: matchId };
+}
+
+export const deleteDay = (s: AppState, matchId: string): AppState => ({
+  ...s,
+  savedDays: s.savedDays.filter((d) => d.matchId !== matchId),
+});
 
 export const deleteSnapshot = (s: AppState, id: string): AppState => ({
   ...s,

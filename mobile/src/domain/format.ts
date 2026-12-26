@@ -13,6 +13,14 @@ export function formatDate(key: string): string {
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : key;
 }
 
+/** Data e ora locali di un momento ISO: "26/12/2026 09:05". */
+export function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${formatDate(toDateKey(d))} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 /** Soprannome o nome; se in rosa c'è un omonimo aggiunge l'iniziale del cognome: "Luca F.". */
 export function shortName(p: Player, roster: Player[]): string {
   const base = (x: Player) => x.nickname || x.name.split(' ')[0];

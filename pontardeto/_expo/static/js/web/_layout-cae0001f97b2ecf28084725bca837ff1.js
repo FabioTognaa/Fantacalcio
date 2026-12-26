@@ -26,41 +26,41 @@ __d(function(g,r,_i,a,m,e,d){"use strict";var n,t=Object.create,o=Object.defineP
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, dependencyMap) {
   module.exports = Object.assign({
     "emptyTabBadge": "EFtDwW_emptyTabBadge",
-    "nativeTabsContainer": "EFtDwW_nativeTabsContainer",
     "navigationMenuTrigger": "EFtDwW_navigationMenuTrigger",
-    "tabContent": "EFtDwW_tabContent",
-    "navigationMenuRoot": "EFtDwW_navigationMenuRoot",
+    "tabText": "EFtDwW_tabText",
+    "nativeTabsContainer": "EFtDwW_nativeTabsContainer",
     "tabBadge": "EFtDwW_tabBadge",
-    "tabText": "EFtDwW_tabText"
+    "navigationMenuRoot": "EFtDwW_navigationMenuRoot",
+    "tabContent": "EFtDwW_tabContent"
   }, {
     unstable_styles: {
       "emptyTabBadge": {
         "$$css": true,
         "_": "EFtDwW_emptyTabBadge"
       },
-      "nativeTabsContainer": {
-        "$$css": true,
-        "_": "EFtDwW_nativeTabsContainer"
-      },
       "navigationMenuTrigger": {
         "$$css": true,
         "_": "EFtDwW_navigationMenuTrigger"
       },
-      "tabContent": {
+      "tabText": {
         "$$css": true,
-        "_": "EFtDwW_tabContent"
+        "_": "EFtDwW_tabText"
       },
-      "navigationMenuRoot": {
+      "nativeTabsContainer": {
         "$$css": true,
-        "_": "EFtDwW_navigationMenuRoot"
+        "_": "EFtDwW_nativeTabsContainer"
       },
       "tabBadge": {
         "$$css": true,
         "_": "EFtDwW_tabBadge"
       },
-      "tabText": {
+      "navigationMenuRoot": {
         "$$css": true,
-        "_": "EFtDwW_tabText"
+        "_": "EFtDwW_navigationMenuRoot"
+      },
+      "tabContent": {
+        "$$css": true,
+        "_": "EFtDwW_tabContent"
       }
     }
   }, {});

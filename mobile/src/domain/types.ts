@@ -45,11 +45,21 @@ export interface Snapshot {
   matches: Match[];
 }
 
+/** Copia locale di una giornata, salvata a mano quando le modifiche sono concluse. */
+export interface SavedDay {
+  /** Stessa partita di `matches`: per ogni giornata c'è solo l'ultima copia salvata. */
+  matchId: string;
+  /** Data e ora ISO del salvataggio. */
+  savedAt: string;
+  match: Match;
+}
+
 /** Stesso formato del backup .json della versione web: i file sono intercambiabili. */
 export interface AppState {
   seasonLabel: string;
   players: Player[];
   matches: Match[];
   snapshots: Snapshot[];
+  savedDays: SavedDay[];
   activeMatchId: string | null;
 }

@@ -26,6 +26,7 @@ export const isRealChange = (a: AppState, b: AppState): boolean =>
   a.players !== b.players ||
   a.matches !== b.matches ||
   a.snapshots !== b.snapshots ||
+  a.savedDays !== b.savedDays ||
   a.seasonLabel !== b.seasonLabel;
 
 export function backupStatus({ at, changes }: BackupInfo): string {

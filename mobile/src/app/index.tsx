@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AssignSheet } from '@/components/AssignSheet';
-import { BackupReminder } from '@/components/Backup';
+import { SaveDayCard, SaveFailureWarning } from '@/components/Backup';
 import { InstallHint } from '@/components/InstallHint';
 import { MatchSheet } from '@/components/MatchSheet';
 import { Pitch } from '@/components/Pitch';
@@ -55,7 +55,7 @@ export default function PitchScreen() {
           <Button title="+ Partita" variant="primary" onPress={() => matchSheet.show(null)} />
         }>
         <InstallHint />
-        <BackupReminder />
+        <SaveFailureWarning />
         {!match ? (
           <Card>
             <Empty>Nessuna partita. Tocca “+ Partita” per iniziare.</Empty>
@@ -118,6 +118,8 @@ export default function PitchScreen() {
                 </Txt>
               )}
             </Card>
+
+            <SaveDayCard match={match} />
 
             {source && (
               <Button

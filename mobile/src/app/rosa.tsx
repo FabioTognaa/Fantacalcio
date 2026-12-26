@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { BackupCard } from '@/components/Backup';
+import { BackupCard, SavedDaysCard } from '@/components/Backup';
 import { PlayerFigure } from '@/components/PlayerFigure';
 import { PlayerSheet } from '@/components/PlayerSheet';
 import { useSheet } from '@/components/Sheet';
@@ -76,6 +76,7 @@ export default function RosterScreen() {
         })}
 
         <BackupCard />
+        <SavedDaysCard />
       </Screen>
       <PlayerSheet
         key={editor.session}

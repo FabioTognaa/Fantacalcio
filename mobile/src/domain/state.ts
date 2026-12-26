@@ -1,6 +1,16 @@
 import { DEFAULT_FORMATION, FORMATIONS } from './formations';
 import { today } from './format';
-import type { AppState, Card, Match, Player, Rating, Role, Snapshot, Status } from './types';
+import type {
+  AppState,
+  Card,
+  Match,
+  Player,
+  Rating,
+  Role,
+  SavedDay,
+  Snapshot,
+  Status,
+} from './types';
 
 export const DEFAULT_SEASON = 'Stagione 2026/27';
 export const ROLES: Role[] = ['POR', 'DIF', 'CEN', 'ATT'];
@@ -65,6 +75,7 @@ export function createDefaultState(): AppState {
       }
     ],
     snapshots: [],
+    savedDays: [],
     activeMatchId: 'm1'
   };
 }
@@ -140,6 +151,7 @@ export function parseState(json: string): AppState | null {
   }
   if (!isObject(raw) || !Array.isArray(raw.players) || !Array.isArray(raw.matches)) return null;
   const { players, matches } = toRoster(raw);
+  const ids = new Set(players.map((p) => p.id));
   const active = text(raw.activeMatchId);
   return {
     seasonLabel: text(raw.seasonLabel) || DEFAULT_SEASON,
@@ -153,6 +165,11 @@ export function parseState(json: string): AppState | null {
         ...toRoster(s),
       }),
     ),
+    savedDays: (Array.isArray(raw.savedDays) ? raw.savedDays : []).flatMap((d): SavedDay[] => {
+      if (!isObject(d) || !isObject(d.match) || d.match.id === undefined) return [];
+      const match = toMatch(d.match, ids);
+      return [{ matchId: match.id, savedAt: text(d.savedAt), match }];
+    }),
     activeMatchId: matches.some((m) => m.id === active) ? active : (matches[0]?.id ?? null),
   };
 }

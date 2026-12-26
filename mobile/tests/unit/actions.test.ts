@@ -208,3 +208,56 @@ test('due omonimi si distinguono dall’iniziale del cognome', () => {
   expect(roster.map((p) => shortName(p, roster))).toEqual(['Luca F.', 'Luca D.']);
   expect(shortName(a1, base.players)).toBe('Toretto');
 });
+
+test('salvare una giornata la copia; salvarla di nuovo sostituisce la copia precedente', () => {
+  const first = a.saveDay(base, '2026-12-26T09:00:00.000Z');
+  expect(first.savedDays).toHaveLength(1);
+  expect(first.savedDays[0]).toMatchObject({ matchId: 'm1', savedAt: '2026-12-26T09:00:00.000Z' });
+  const edited = a.adjustScore(first, 'goalsFor', 2);
+  const second = a.saveDay(edited, '2026-12-26T10:00:00.000Z');
+  expect(second.savedDays).toHaveLength(1);
+  expect(second.savedDays[0].match.goalsFor).toBe(5);
+});
+
+test('ripristinare una giornata riporta la partita alla copia salvata', () => {
+  const saved = a.saveDay(base, '2026-12-26T09:00:00.000Z');
+  const changed = a.adjustScore(saved, 'goalsAgainst', 4);
+  const restored = a.restoreDay(changed, 'm1');
+  expect(match(restored).goalsAgainst).toBe(1);
+  expect(restored.matches).toHaveLength(1);
+});
+
+test('ripristinare una giornata eliminata la rimette in elenco', () => {
+  const saved = a.saveDay(base, '2026-12-26T09:00:00.000Z');
+  const deleted = a.deleteMatch(saved, 'm1');
+  expect(deleted.matches).toHaveLength(0);
+  const restored = a.restoreDay(deleted, 'm1');
+  expect(restored.matches.map((m) => m.id)).toEqual(['m1']);
+  expect(restored.activeMatchId).toBe('m1');
+});
+
+test('ripristinare non rimette in formazione chi è stato eliminato dalla rosa', () => {
+  const saved = a.saveDay(base, '2026-12-26T09:00:00.000Z');
+  const withoutFirst = a.deletePlayer(saved, 'p12');
+  const restored = a.restoreDay(withoutFirst, 'm1');
+  expect(Object.values(match(restored).lineup)).not.toContain('p12');
+  expect(match(restored).mvpId).toBeNull();
+  expect(match(restored).ratings.p12).toBeUndefined();
+});
+
+test('le giornate salvate restano dopo il backup e non scompaiono con l’eliminazione della partita', () => {
+  const saved = a.saveDay(base, '2026-12-26T09:00:00.000Z');
+  const parsed = parseState(JSON.stringify(saved))!;
+  expect(parsed.savedDays).toEqual(saved.savedDays);
+  expect(a.deleteMatch(saved, 'm1').savedDays).toHaveLength(1);
+  expect(a.deleteDay(saved, 'm1').savedDays).toHaveLength(0);
+});
+
+test('un backup vecchio senza giornate salvate si carica con l’elenco vuoto', () => {
+  const { savedDays: _, ...old } = base;
+  expect(parseState(JSON.stringify(old))!.savedDays).toEqual([]);
+});
+
+test('salvare una giornata conta come modifica da mettere al sicuro', () => {
+  expect(isRealChange(base, a.saveDay(base, '2026-12-26T09:00:00.000Z'))).toBe(true);
+});
